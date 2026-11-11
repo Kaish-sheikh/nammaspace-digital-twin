@@ -74,6 +74,10 @@
         <div class="techfest-badge">
           <span class="tf-text">IIT BOMBAY TECHFEST</span>
         </div>
+        <button id="btn-collision" class="utility-btn collision-btn" title="Toggle Obstacle Collision (Press C)">
+          <span class="collision-icon">🛡️</span>
+          <span id="collision-btn-text">Collision: ON</span>
+        </button>
         <button id="btn-tour" class="utility-btn tour-btn" title="Cinematic 3D Drone Tour (Press T)">
           <span class="tour-icon">▶</span>
           <span class="tour-text">Tour</span>
@@ -184,6 +188,7 @@
         <div class="route-details">
           <span class="route-status">WALKING ROUTE</span>
           <span class="route-target" id="route-target-name">Target</span>
+          <span class="route-metrics" id="route-metrics">0.0m • 0s</span>
         </div>
         <button id="btn-clear-route" class="btn-cancel-route" title="Cancel Route">✕</button>
       </div>
@@ -223,6 +228,8 @@
         <span><kbd>SHIFT</kbd> Sprint</span>
         <span class="helper-divider">•</span>
         <span><kbd>T</kbd> Tour</span>
+        <span class="helper-divider">•</span>
+        <span><kbd>C</kbd> Collision</span>
         <span class="helper-divider">•</span>
         <span>Wheel Click / <kbd>ESC</kbd> Release Cursor</span>
       </div>
@@ -400,11 +407,13 @@
         <div class="help-content">
           <p><strong>NammaSpace</strong> converts handheld smartphone video into an ultra-low latency, browser-native 3D Gaussian Splatting scene.</p>
           <ul class="help-list">
-            <li><strong>Movement:</strong> Use <code>W</code>, <code>A</code>, <code>S</code>, <code>D</code> to walk.</li>
+            <li><strong>Movement:</strong> Use <code>W</code>, <code>A</code>, <code>S</code>, <code>D</code> to walk. Press <code>Shift</code> to sprint.</li>
             <li><strong>Look Around:</strong> Move your mouse while in walk mode.</li>
-            <li><strong>Dollhouse View:</strong> Press <code>V</code> or click the bottom switcher for an orbital aerial view.</li>
-            <li><strong>Waypoints:</strong> Click any landmark pin in the 3D room or select from the left dock to generate an obstacle-avoiding floor path.</li>
-            <li><strong>Floor Radar:</strong> Top-right minimap tracks your real-time heading and target vectors.</li>
+            <li><strong>Dollhouse View:</strong> Press <code>V</code> or click the switcher for an orbital aerial view.</li>
+            <li><strong>Obstacle Collision:</strong> Press <code>C</code> or click header button to toggle physical collision & smooth wall sliding.</li>
+            <li><strong>Waypoints & A* Navigation:</strong> Click any landmark pin in 3D or select from left dock for intelligent obstacle-avoidance wayfinding.</li>
+            <li><strong>Cinematic Drone Tour:</strong> Press <code>T</code> or click Tour for autonomous aerial flythrough.</li>
+            <li><strong>Tactical Radar:</strong> Top-right minimap tracks obstacles, your position, heading, and live A* route.</li>
           </ul>
         </div>
       </div>

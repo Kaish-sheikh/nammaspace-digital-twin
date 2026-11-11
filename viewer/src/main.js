@@ -63,6 +63,30 @@ const btnCloseHelp = document.getElementById('btn-close-help');
 const btnTour = document.getElementById('btn-tour');
 const btnStopTour = document.getElementById('btn-stop-tour');
 const cinematicBanner = document.getElementById('cinematic-banner');
+const btnCollision = document.getElementById('btn-collision');
+const collisionBtnText = document.getElementById('collision-btn-text');
+let collisionEnabled = true;
+
+function toggleCollision(forceState) {
+  if (typeof forceState === 'boolean') {
+    collisionEnabled = forceState;
+  } else {
+    collisionEnabled = !collisionEnabled;
+  }
+  if (btnCollision) {
+    btnCollision.classList.toggle('disabled', !collisionEnabled);
+  }
+  if (collisionBtnText) {
+    collisionBtnText.textContent = collisionEnabled ? 'Collision: ON' : 'Collision: OFF';
+  }
+}
+
+if (btnCollision) {
+  btnCollision.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleCollision();
+  });
+}
 
 // Blocker / Click to Enter
 let hasEnteredTwin = false;
@@ -216,6 +240,10 @@ document.addEventListener('keydown', (event) => {
   }
   if (code === 'KeyT' || key === 't') {
     if (typeof toggleCinematicTour === 'function') toggleCinematicTour();
+    return;
+  }
+  if (code === 'KeyC' || key === 'c') {
+    toggleCollision();
     return;
   }
   if (code === 'KeyH' || key === 'h') {
@@ -1085,54 +1113,364 @@ if (btnTogglePins) {
 }
 
 // ==========================================
-// 7. 🧭 INDOOR WAYFINDING & PATHFINDING
+// 7. 🧭 ADVANCED A* INDOOR WAYFINDING & OBSTACLES
 // ==========================================
+const ENV_OBSTACLES = {
+  studio: [
+    // Main central wooden workstation desk / table
+    { name: 'Central Desk', minX: -1.2, maxX: 0.8, minZ: -0.7, maxZ: 0.7 },
+    // Back bookshelf & storage cabinet unit
+    { name: 'Bookshelf Unit', minX: -2.8, maxX: -1.8, minZ: -2.6, maxZ: -1.0 },
+    // Corner lounge chair & coffee table
+    { name: 'Lounge Zone', minX: 0.7, maxX: 2.0, minZ: 1.2, maxZ: 2.4 }
+  ],
+  atrium: [
+    // Center Information & Concierge Counter
+    { name: 'Info Desk', minX: -1.6, maxX: 1.6, minZ: -1.6, maxZ: 1.6 },
+    // 4 Main Structural Support Columns / Pillars
+    { name: 'Pillar NW', minX: -4.2, maxX: -3.0, minZ: -4.2, maxZ: -3.0 },
+    { name: 'Pillar NE', minX: 3.0, maxX: 4.2, minZ: -4.2, maxZ: -3.0 },
+    { name: 'Pillar SW', minX: -4.2, maxX: -3.0, minZ: 3.0, maxZ: 4.2 },
+    { name: 'Pillar SE', minX: 3.0, maxX: 4.2, minZ: 3.0, maxZ: 4.2 }
+  ],
+  garden: [
+    // Central Stone / Marble Table & Seating Ring
+    { name: 'Central Seating', minX: -1.8, maxX: 1.8, minZ: -1.8, maxZ: 1.8 },
+    // Boundary Planters & Stone Benches
+    { name: 'West Planter', minX: -5.0, maxX: -3.2, minZ: 1.5, maxZ: 3.5 },
+    { name: 'East Planter', minX: 3.2, maxX: 5.0, minZ: 1.5, maxZ: 3.5 }
+  ]
+};
+
 let activeTargetPoi = null;
 let navPathLine = null;
+let targetPulsingRing = null;
+let currentNavSmoothPoints = [];
+let lastNavPathUpdateTime = 0;
+
+// A* Grid Pathfinding Algorithm
+function findAStarPath(start, target, obstacles, roomBound = 10, step = 0.25) {
+  function isBlocked(x, z, margin = 0.35) {
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      if (
+        x >= o.minX - margin && x <= o.maxX + margin &&
+        z >= o.minZ - margin && z <= o.maxZ + margin
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function toGrid(val) {
+    return Math.round(val / step);
+  }
+  function toWorld(gridVal) {
+    return gridVal * step;
+  }
+
+  const startCol = toGrid(start.x);
+  const startRow = toGrid(start.z);
+  let targetCol = toGrid(target.x);
+  let targetRow = toGrid(target.z);
+
+  // If target is inside an obstacle, find closest unblocked cell nearby
+  if (isBlocked(toWorld(targetCol), toWorld(targetRow), 0.1)) {
+    let found = false;
+    for (let r = 1; r <= 6; r++) {
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dz = -r; dz <= r; dz++) {
+          if (!isBlocked(toWorld(targetCol + dx), toWorld(targetRow + dz), 0.1)) {
+            targetCol += dx;
+            targetRow += dz;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+      if (found) break;
+    }
+  }
+
+  const startKey = `${startCol},${startRow}`;
+  const targetKey = `${targetCol},${targetRow}`;
+
+  if (startKey === targetKey) {
+    return [new THREE.Vector3(start.x, 0.04, start.z), new THREE.Vector3(target.x, 0.04, target.z)];
+  }
+
+  const openSet = new Map();
+  const closedSet = new Set();
+  const cameFrom = new Map();
+  const gScore = new Map();
+  const fScore = new Map();
+
+  function heuristic(c, r) {
+    return Math.hypot(c - targetCol, r - targetRow);
+  }
+
+  gScore.set(startKey, 0);
+  fScore.set(startKey, heuristic(startCol, startRow));
+  openSet.set(startKey, { col: startCol, row: startRow, f: fScore.get(startKey) });
+
+  const maxIterations = 2500;
+  let iterations = 0;
+
+  const neighbors = [
+    { dc: 1, dr: 0, cost: 1 },
+    { dc: -1, dr: 0, cost: 1 },
+    { dc: 0, dr: 1, cost: 1 },
+    { dc: 0, dr: -1, cost: 1 },
+    { dc: 1, dr: 1, cost: 1.414 },
+    { dc: -1, dr: 1, cost: 1.414 },
+    { dc: 1, dr: -1, cost: 1.414 },
+    { dc: -1, dr: -1, cost: 1.414 }
+  ];
+
+  let bestNodeKey = startKey;
+  let minHeuristic = heuristic(startCol, startRow);
+
+  while (openSet.size > 0 && iterations < maxIterations) {
+    iterations++;
+
+    let currentKey = null;
+    let lowestF = Infinity;
+    for (const [key, node] of openSet.entries()) {
+      if (node.f < lowestF) {
+        lowestF = node.f;
+        currentKey = key;
+      }
+    }
+
+    if (!currentKey) break;
+
+    const current = openSet.get(currentKey);
+
+    if (currentKey === targetKey) {
+      bestNodeKey = currentKey;
+      break;
+    }
+
+    const currentH = heuristic(current.col, current.row);
+    if (currentH < minHeuristic) {
+      minHeuristic = currentH;
+      bestNodeKey = currentKey;
+    }
+
+    openSet.delete(currentKey);
+    closedSet.add(currentKey);
+
+    for (const n of neighbors) {
+      const nc = current.col + n.dc;
+      const nr = current.row + n.dr;
+      const nKey = `${nc},${nr}`;
+
+      if (closedSet.has(nKey)) continue;
+
+      const wx = toWorld(nc);
+      const wz = toWorld(nr);
+
+      if (Math.abs(wx) > roomBound || Math.abs(wz) > roomBound) continue;
+      if (isBlocked(wx, wz, 0.35)) continue;
+
+      if (n.dc !== 0 && n.dr !== 0) {
+        if (isBlocked(toWorld(current.col + n.dc), toWorld(current.row), 0.35) ||
+            isBlocked(toWorld(current.col), toWorld(current.row + n.dr), 0.35)) {
+          continue;
+        }
+      }
+
+      const tentativeG = (gScore.get(currentKey) || 0) + n.cost;
+      const existingG = gScore.get(nKey) ?? Infinity;
+
+      if (tentativeG < existingG) {
+        cameFrom.set(nKey, currentKey);
+        gScore.set(nKey, tentativeG);
+        const f = tentativeG + heuristic(nc, nr);
+        fScore.set(nKey, f);
+        openSet.set(nKey, { col: nc, row: nr, f: f });
+      }
+    }
+  }
+
+  const rawPath = [];
+  let curr = bestNodeKey;
+  while (curr) {
+    const [c, r] = curr.split(',').map(Number);
+    rawPath.push(new THREE.Vector3(toWorld(c), 0.04, toWorld(r)));
+    curr = cameFrom.get(curr);
+  }
+  rawPath.reverse();
+
+  if (rawPath.length === 0) {
+    return [new THREE.Vector3(start.x, 0.04, start.z), new THREE.Vector3(target.x, 0.04, target.z)];
+  }
+
+  rawPath[0].set(start.x, 0.04, start.z);
+  rawPath[rawPath.length - 1].set(target.x, 0.04, target.z);
+
+  // Line-of-sight path simplification
+  const simplified = [rawPath[0]];
+  let lastIdx = 0;
+
+  while (lastIdx < rawPath.length - 1) {
+    let nextIdx = rawPath.length - 1;
+    for (let testIdx = rawPath.length - 1; testIdx > lastIdx; testIdx--) {
+      let hasCol = false;
+      const p1 = rawPath[lastIdx];
+      const p2 = rawPath[testIdx];
+      const steps = Math.ceil(p1.distanceTo(p2) / 0.15);
+      for (let s = 1; s < steps; s++) {
+        const tx = p1.x + (p2.x - p1.x) * (s / steps);
+        const tz = p1.z + (p2.z - p1.z) * (s / steps);
+        if (isBlocked(tx, tz, 0.35)) {
+          hasCol = true;
+          break;
+        }
+      }
+      if (!hasCol) {
+        nextIdx = testIdx;
+        break;
+      }
+    }
+    if (nextIdx === lastIdx) nextIdx = lastIdx + 1;
+    simplified.push(rawPath[nextIdx]);
+    lastIdx = nextIdx;
+  }
+
+  if (simplified.length >= 2) {
+    const curve = new THREE.CatmullRomCurve3(simplified, false, 'centripetal', 0.5);
+    const count = Math.max(30, Math.floor(simplified.length * 15));
+    return curve.getPoints(count);
+  }
+
+  return simplified;
+}
+
+// Destination Pulsing Target Ring
+function createTargetRing(pos, color = 0x10b981) {
+  if (targetPulsingRing) {
+    if (Math.abs(targetPulsingRing.position.x - pos.x) < 0.05 && Math.abs(targetPulsingRing.position.z - pos.z) < 0.05) {
+      return;
+    }
+    scene.remove(targetPulsingRing);
+    targetPulsingRing.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    targetPulsingRing = null;
+  }
+
+  const group = new THREE.Group();
+  group.position.set(pos.x, 0.035, pos.z);
+
+  // Inner solid glowing disc
+  const innerGeo = new THREE.RingGeometry(0.12, 0.28, 32);
+  innerGeo.rotateX(-Math.PI / 2);
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: color,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.95
+  });
+  const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+  group.add(innerMesh);
+
+  // Outer pulsing ripple ring
+  const outerGeo = new THREE.RingGeometry(0.4, 0.55, 32);
+  outerGeo.rotateX(-Math.PI / 2);
+  const outerMat = new THREE.MeshBasicMaterial({
+    color: color,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.65
+  });
+  const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+  group.add(outerMesh);
+
+  // Pinpoint white beacon center
+  const centerGeo = new THREE.CircleGeometry(0.08, 16);
+  centerGeo.rotateX(-Math.PI / 2);
+  const centerMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    side: THREE.DoubleSide
+  });
+  const centerMesh = new THREE.Mesh(centerGeo, centerMat);
+  group.add(centerMesh);
+
+  scene.add(group);
+  targetPulsingRing = group;
+}
 
 function updateNavigationPath() {
   if (navPathLine) {
     scene.remove(navPathLine);
-    navPathLine.geometry.dispose();
-    navPathLine.material.dispose();
+    navPathLine.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
     navPathLine = null;
   }
 
-  if (!activeTargetPoi) return;
-
-  const start = new THREE.Vector3(camera.position.x, 0.05, camera.position.z);
-  const target = new THREE.Vector3(activeTargetPoi.pos.x, 0.05, activeTargetPoi.pos.z);
-
-  // Obstacle-aware waypoint corridors
-  const points = [start];
-  const midX = (start.x + target.x) / 2;
-  const midZ = (start.z + target.z) / 2;
-
-  if (Math.abs(midX) < 1.0 && Math.abs(midZ) < 1.0) {
-    const doglegZ = midZ > 0 ? midZ + 1.2 : midZ - 1.2;
-    points.push(new THREE.Vector3(start.x, 0.05, doglegZ));
-    points.push(new THREE.Vector3(target.x, 0.05, doglegZ));
-  } else {
-    points.push(new THREE.Vector3(start.x, 0.05, target.z));
+  if (!activeTargetPoi) {
+    if (targetPulsingRing) {
+      scene.remove(targetPulsingRing);
+      targetPulsingRing.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+      });
+      targetPulsingRing = null;
+    }
+    currentNavSmoothPoints = [];
+    return;
   }
-  points.push(target);
 
-  const curve = new THREE.CatmullRomCurve3(points);
-  const smoothPoints = curve.getPoints(50);
+  const start = new THREE.Vector3(camera.position.x, 0.04, camera.position.z);
+  const target = new THREE.Vector3(activeTargetPoi.pos.x, 0.04, activeTargetPoi.pos.z);
+  const obstacles = ENV_OBSTACLES[currentEnv] || [];
 
-  const pathGeo = new THREE.BufferGeometry().setFromPoints(smoothPoints);
-  const pathMat = new THREE.LineDashedMaterial({
-    color: activeTargetPoi.color,
-    dashSize: 0.35,
-    gapSize: 0.2,
-    linewidth: 3,
+  currentNavSmoothPoints = findAStarPath(start, target, obstacles, (ROOM_SIZE / 2) - 0.5, 0.25);
+
+  const pathGeo = new THREE.BufferGeometry().setFromPoints(currentNavSmoothPoints);
+
+  // Dual-Layer Minimalist Glowing Path
+  const coreMat = new THREE.LineBasicMaterial({
+    color: 0xffffff,
+    linewidth: 2,
     transparent: true,
     opacity: 0.95
   });
+  const coreLine = new THREE.Line(pathGeo, coreMat);
 
-  navPathLine = new THREE.Line(pathGeo, pathMat);
-  navPathLine.computeLineDistances();
+  const glowMat = new THREE.LineBasicMaterial({
+    color: activeTargetPoi.color || 0x10b981,
+    linewidth: 5,
+    transparent: true,
+    opacity: 0.75
+  });
+  const glowLine = new THREE.Line(pathGeo, glowMat);
+
+  const pathGroup = new THREE.Group();
+  pathGroup.add(glowLine);
+  pathGroup.add(coreLine);
+
+  navPathLine = pathGroup;
   scene.add(navPathLine);
+
+  createTargetRing(activeTargetPoi.pos, activeTargetPoi.color || 0x10b981);
+
+  // Update Route Metrics HUD
+  const routeMetricsEl = document.getElementById('route-metrics');
+  if (routeMetricsEl && currentNavSmoothPoints.length > 1) {
+    let dist = 0;
+    for (let i = 0; i < currentNavSmoothPoints.length - 1; i++) {
+      dist += currentNavSmoothPoints[i].distanceTo(currentNavSmoothPoints[i + 1]);
+    }
+    const secs = Math.max(2, Math.round(dist / 1.4));
+    routeMetricsEl.textContent = `${dist.toFixed(1)}m • ~${secs}s walk`;
+  }
 }
 
 // UI Elements for POI & Dock
@@ -1166,13 +1504,24 @@ function handleDestinationReached() {
     }, 3500);
   }
 
-  // 3. Cleanly clear the active 3D navigation route line and route banner
+  // 3. Cleanly clear the active 3D navigation route line, pulsing target ring, and route banner
   if (navPathLine) {
     scene.remove(navPathLine);
-    if (navPathLine.geometry) navPathLine.geometry.dispose();
-    if (navPathLine.material) navPathLine.material.dispose();
+    navPathLine.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
     navPathLine = null;
   }
+  if (targetPulsingRing) {
+    scene.remove(targetPulsingRing);
+    targetPulsingRing.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    targetPulsingRing = null;
+  }
+  currentNavSmoothPoints = [];
   if (activeRouteBanner) activeRouteBanner.style.display = 'none';
 
   // 4. Remove active card highlight in left dock
@@ -1247,11 +1596,22 @@ function selectPoi(poiId) {
 
 function clearNavigation() {
   activeTargetPoi = null;
+  currentNavSmoothPoints = [];
   if (navPathLine) {
     scene.remove(navPathLine);
-    if (navPathLine.geometry) navPathLine.geometry.dispose();
-    if (navPathLine.material) navPathLine.material.dispose();
+    navPathLine.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
     navPathLine = null;
+  }
+  if (targetPulsingRing) {
+    scene.remove(targetPulsingRing);
+    targetPulsingRing.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    targetPulsingRing = null;
   }
   if (poiModal) poiModal.style.display = 'none';
   if (activeRouteBanner) activeRouteBanner.style.display = 'none';
@@ -1496,6 +1856,28 @@ function updateMinimap() {
   // Bottom-right
   ctx.beginPath(); ctx.moveTo(MM_SIZE - pad - clen, MM_SIZE - pad); ctx.lineTo(MM_SIZE - pad, MM_SIZE - pad); ctx.lineTo(MM_SIZE - pad, MM_SIZE - pad - clen); ctx.stroke();
 
+  // 6b. Tactical Obstacle Footprints on Minimap
+  const envObs = ENV_OBSTACLES[currentEnv] || [];
+  envObs.forEach((o) => {
+    const ox1 = (o.minX + ROOM_SIZE / 2) * MM_SCALE;
+    const oz1 = (o.minZ + ROOM_SIZE / 2) * MM_SCALE;
+    const ow = (o.maxX - o.minX) * MM_SCALE;
+    const oh = (o.maxZ - o.minZ) * MM_SCALE;
+
+    ctx.fillStyle = collisionEnabled ? 'rgba(239, 68, 68, 0.12)' : 'rgba(148, 163, 184, 0.08)';
+    ctx.fillRect(ox1, oz1, ow, oh);
+    ctx.strokeStyle = collisionEnabled ? 'rgba(239, 68, 68, 0.35)' : 'rgba(148, 163, 184, 0.2)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox1, oz1, ow, oh);
+
+    // Micro name label
+    ctx.fillStyle = collisionEnabled ? 'rgba(239, 68, 68, 0.55)' : 'rgba(148, 163, 184, 0.4)';
+    ctx.font = '600 6px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(o.name.toUpperCase(), ox1 + ow / 2, oz1 + oh / 2);
+  });
+
   // 7. POI BLIPS (RULE: HIDDEN WHEN PINS ARE OFF, UNLESS IT IS THE ACTIVE TARGET OR SEARCH MATCH)
   const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
   const q = (mapsSearchInput?.value || '').trim().toLowerCase();
@@ -1579,29 +1961,76 @@ function updateMinimap() {
     const tx = (activeTargetPoi.pos.x + ROOM_SIZE / 2) * MM_SCALE;
     const tz = (activeTargetPoi.pos.z + ROOM_SIZE / 2) * MM_SCALE;
 
-    // Glowing Neon Dashed Route
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.lineDashOffset = -radarPulsePhase * 15;
-    ctx.beginPath();
-    ctx.moveTo(px, pz);
-    ctx.lineTo(tx, tz);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    if (currentNavSmoothPoints && currentNavSmoothPoints.length > 1) {
+      // Draw exact A* obstacle-avoiding smooth route on Minimap
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.lineDashOffset = -radarPulsePhase * 15;
+      ctx.shadowColor = '#10b981';
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      currentNavSmoothPoints.forEach((pt, idx) => {
+        const mx = (pt.x + ROOM_SIZE / 2) * MM_SCALE;
+        const mz = (pt.z + ROOM_SIZE / 2) * MM_SCALE;
+        if (idx === 0) ctx.moveTo(mx, mz);
+        else ctx.lineTo(mx, mz);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
 
-    // Traveling Energy Pulse Particle along line
-    const travelT = (radarPulsePhase * 0.8) % 1;
-    const pulseX = px + (tx - px) * travelT;
-    const pulseY = pz + (tz - pz) * travelT;
+      // Traveling Energy Pulse along the smooth path
+      const travelIdx = Math.floor(((radarPulsePhase * 0.8) % 1) * (currentNavSmoothPoints.length - 1));
+      const ptPulse = currentNavSmoothPoints[travelIdx];
+      if (ptPulse) {
+        const pulseX = (ptPulse.x + ROOM_SIZE / 2) * MM_SCALE;
+        const pulseY = (ptPulse.z + ROOM_SIZE / 2) * MM_SCALE;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(pulseX, pulseY, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    } else {
+      // Fallback straight line
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.lineDashOffset = -radarPulsePhase * 15;
+      ctx.beginPath();
+      ctx.moveTo(px, pz);
+      ctx.lineTo(tx, tz);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#10b981';
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.arc(pulseX, pulseY, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    // Off-screen edge pointer arrow with distance callout
+    const edgeMargin = 14;
+    const isTargetOffscreen = tx < edgeMargin || tx > MM_SIZE - edgeMargin || tz < edgeMargin || tz > MM_SIZE - edgeMargin;
+    if (isTargetOffscreen) {
+      const angleToTarget = Math.atan2(tz - pz, tx - px);
+      const edgeRadius = (MM_SIZE / 2) - 13;
+      const arrowX = (MM_SIZE / 2) + Math.cos(angleToTarget) * edgeRadius;
+      const arrowY = (MM_SIZE / 2) + Math.sin(angleToTarget) * edgeRadius;
+
+      ctx.save();
+      ctx.translate(arrowX, arrowY);
+      ctx.rotate(angleToTarget);
+      ctx.fillStyle = '#10b981';
+      ctx.shadowColor = '#10b981';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-6, -4.5);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-6, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // 9. Player Realistic FOV Vision Cone (Accurately aligned with 2D radar axes)
@@ -1843,6 +2272,27 @@ function animate() {
     navPathLine.material.dashOffset -= delta * 1.5;
   }
 
+  // Animate Pulsing Concentric Destination Ring
+  if (targetPulsingRing && targetPulsingRing.children[1]) {
+    const pTime = performance.now() * 0.003;
+    const pScale = 1.0 + 0.35 * Math.sin(pTime);
+    targetPulsingRing.children[1].scale.set(pScale, 1, pScale);
+    if (targetPulsingRing.children[1].material) {
+      targetPulsingRing.children[1].material.opacity = 0.65 - 0.25 * Math.sin(pTime);
+    }
+    targetPulsingRing.rotation.y += delta * 0.4;
+  }
+
+  // Dynamic A* Path Recomputation while navigating and moving
+  if (activeTargetPoi) {
+    const isNavMoving = moveState.forward || moveState.backward || moveState.left || moveState.right;
+    const now = performance.now();
+    if (isNavMoving && now - lastNavPathUpdateTime > 350) {
+      lastNavPathUpdateTime = now;
+      updateNavigationPath();
+    }
+  }
+
   // Active Target Tracking & Requirement 5: Auto-dismiss popups on arrival (< 1.0m)
   if (activeTargetPoi) {
     const dist = camera.position.distanceTo(activeTargetPoi.pos);
@@ -1896,12 +2346,57 @@ function animate() {
     smoothVelocity.x += (targetStrafe - smoothVelocity.x) * accelFactor;
     smoothVelocity.y += (targetForward - smoothVelocity.y) * accelFactor;
 
+    // Record previous position for collision test and wall sliding
+    const prevPosX = camera.position.x;
+    const prevPosZ = camera.position.z;
+
     // Apply movement to Three.js PointerLockControls
     if (Math.abs(smoothVelocity.y) > 0.001) {
       pointerControls.moveForward(smoothVelocity.y * delta);
     }
     if (Math.abs(smoothVelocity.x) > 0.001) {
       pointerControls.moveRight(smoothVelocity.x * delta);
+    }
+
+    // Physical Obstacle Collision & Smooth Wall Sliding (when collisionEnabled is ON)
+    if (collisionEnabled) {
+      const obstacles = ENV_OBSTACLES[currentEnv] || [];
+      const playerRadius = 0.35;
+
+      const isColliding = (px, pz) => {
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (
+            px >= o.minX - playerRadius && px <= o.maxX + playerRadius &&
+            pz >= o.minZ - playerRadius && pz <= o.maxZ + playerRadius
+          ) {
+            return true;
+          }
+        }
+        return false;
+      };
+
+      const wasColliding = isColliding(prevPosX, prevPosZ);
+      if (!wasColliding && isColliding(camera.position.x, camera.position.z)) {
+        const candX = camera.position.x;
+        const candZ = camera.position.z;
+
+        // Try sliding along X axis alone (parallel to Z-wall)
+        if (!isColliding(candX, prevPosZ)) {
+          camera.position.x = candX;
+          camera.position.z = prevPosZ;
+        }
+        // Try sliding along Z axis alone (parallel to X-wall)
+        else if (!isColliding(prevPosX, candZ)) {
+          camera.position.x = prevPosX;
+          camera.position.z = candZ;
+        }
+        // Completely blocked on both axes (corner impact)
+        else {
+          camera.position.x = prevPosX;
+          camera.position.z = prevPosZ;
+        }
+      }
     }
 
     // Natural head-bobbing when moving
