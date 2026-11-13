@@ -306,6 +306,17 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
+  // Quick-focus indoor search with '/'
+  if (code === 'Slash' || key === '/') {
+    const searchInput = document.getElementById('maps-search-input');
+    if (searchInput) {
+      event.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+      return;
+    }
+  }
+
   if (code === 'KeyV' || key === 'v') {
     if (typeof stopCinematicTour === 'function' && isTourActive) stopCinematicTour();
     setMode(currentMode === 'walk' ? 'dollhouse' : 'walk');

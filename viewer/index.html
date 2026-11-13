@@ -72,18 +72,23 @@
       <!-- Right Competition Badge & Utility Controls -->
       <div class="header-right">
         <div class="techfest-badge">
+          <span class="tf-dot"></span>
           <span class="tf-text">IIT BOMBAY TECHFEST</span>
         </div>
         <button id="btn-collision" class="utility-btn collision-btn" title="Toggle Obstacle Collision (Press C)">
-          <span class="collision-icon">🛡️</span>
+          <svg class="btn-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
           <span id="collision-btn-text">Collision: ON</span>
         </button>
         <button id="btn-tour" class="utility-btn tour-btn" title="Cinematic 3D Drone Tour (Press T)">
-          <span class="tour-icon">▶</span>
+          <svg class="btn-svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
           <span class="tour-text">Tour</span>
         </button>
-        <button id="btn-help" class="utility-btn" title="Shortcuts & Controls">?</button>
-        <button id="btn-fullscreen" class="utility-btn" title="Toggle Fullscreen">⤢</button>
+        <button id="btn-help" class="utility-btn" title="Shortcuts & Controls">
+          <svg class="btn-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </button>
+        <button id="btn-fullscreen" class="utility-btn" title="Toggle Fullscreen">
+          <svg class="btn-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        </button>
       </div>
     </header>
 
@@ -111,8 +116,9 @@
 
       <!-- Google Maps Indoor Search (Slide 3: Search for a room or item) -->
       <div class="maps-search-bar">
-        <span class="search-lens">⌕</span>
+        <svg class="search-lens" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input type="text" id="maps-search-input" placeholder="Search rooms, booths, items..." autocomplete="off" />
+        <span class="search-shortcut"><kbd>/</kbd></span>
         <button id="btn-clear-search" class="search-clear-btn" style="display: none;" title="Clear Search">✕</button>
       </div>
 
@@ -238,7 +244,7 @@
     <!-- Bottom-Left Collapsible Room Calibration Drawer -->
     <div id="calib-drawer" class="collapsed">
       <button id="btn-calib-toggle" class="drawer-trigger" title="Adjust Room Alignment">
-        <span class="gear-icon">⚙️</span>
+        <svg class="gear-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span class="drawer-label">Room Calibration</span>
       </button>
 
