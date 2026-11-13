@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
+import { gsap } from 'gsap';
 
 // ==========================================
 // 1. SCENE & CANVAS SETUP
@@ -125,32 +126,104 @@ pointerControls.addEventListener('unlock', () => {
   if (crosshair) crosshair.style.opacity = '0';
 });
 
+let isCameraTransitioning = false;
+let savedWalkPos = new THREE.Vector3(0, EYE_HEIGHT, 4.0);
+
 function setMode(mode) {
+  if (isCameraTransitioning) return;
   currentMode = mode;
+
   if (mode === 'dollhouse') {
-    pointerControls.unlock();
+    savedWalkPos.set(camera.position.x, EYE_HEIGHT, camera.position.z);
+    if (pointerControls.isLocked) pointerControls.unlock();
     if (blocker) blocker.style.display = 'none';
     if (crosshair) crosshair.style.opacity = '0';
-    orbitControls.enabled = true;
-
-    camera.position.set(0, 6, 8);
-    orbitControls.target.set(0, 1, 0);
+    orbitControls.enabled = false;
+    isCameraTransitioning = true;
 
     if (modeLabel) modeLabel.textContent = 'DOLLHOUSE (ORBIT)';
     if (btnDollhouse) btnDollhouse.classList.add('active');
     if (btnWalk) btnWalk.classList.remove('active');
+
+    const targetCamPos = { x: 0, y: 7.2, z: 8.5 };
+    const lookTarget = new THREE.Vector3(0, 0.8, 0);
+
+    gsap.to(camera.position, {
+      x: targetCamPos.x,
+      y: targetCamPos.y,
+      z: targetCamPos.z,
+      duration: 1.4,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        camera.lookAt(lookTarget);
+      },
+      onComplete: () => {
+        orbitControls.target.copy(lookTarget);
+        orbitControls.enabled = true;
+        isCameraTransitioning = false;
+      }
+    });
   } else {
     orbitControls.enabled = false;
-    if (crosshair) crosshair.style.opacity = '1';
-
-    camera.position.set(0, EYE_HEIGHT, 5);
-    camera.rotation.set(0, 0, 0);
+    isCameraTransitioning = true;
 
     if (modeLabel) modeLabel.textContent = 'WALK (1ST PERSON)';
     if (btnWalk) btnWalk.classList.add('active');
     if (btnDollhouse) btnDollhouse.classList.remove('active');
-    pointerControls.lock();
+
+    const targetLook = new THREE.Vector3(savedWalkPos.x, EYE_HEIGHT, savedWalkPos.z - 2.0);
+
+    gsap.to(camera.position, {
+      x: savedWalkPos.x,
+      y: EYE_HEIGHT,
+      z: savedWalkPos.z,
+      duration: 1.4,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        camera.lookAt(targetLook);
+      },
+      onComplete: () => {
+        if (crosshair) crosshair.style.opacity = '1';
+        isCameraTransitioning = false;
+        pointerControls.lock();
+      }
+    });
   }
+}
+
+function flyToPoi(poi, duration = 1.6) {
+  if (!poi || isCameraTransitioning) return;
+  isCameraTransitioning = true;
+
+  if (pointerControls.isLocked) pointerControls.unlock();
+  orbitControls.enabled = false;
+
+  const poiPos = poi.pos;
+  const approachVec = new THREE.Vector3(camera.position.x - poiPos.x, 0, camera.position.z - poiPos.z).normalize();
+  if (approachVec.lengthSq() < 0.01) approachVec.set(0, 0, 1);
+
+  const destX = poiPos.x + approachVec.x * 1.6;
+  const destZ = poiPos.z + approachVec.z * 1.6;
+  const destY = currentMode === 'dollhouse' ? 4.5 : EYE_HEIGHT;
+  const targetLook = new THREE.Vector3(poiPos.x, EYE_HEIGHT * 0.9, poiPos.z);
+
+  gsap.to(camera.position, {
+    x: destX,
+    y: destY,
+    z: destZ,
+    duration: duration,
+    ease: "power3.inOut",
+    onUpdate: () => {
+      camera.lookAt(targetLook);
+    },
+    onComplete: () => {
+      isCameraTransitioning = false;
+      if (currentMode === 'dollhouse') {
+        orbitControls.target.copy(poiPos);
+        orbitControls.enabled = true;
+      }
+    }
+  });
 }
 
 if (btnWalk) btnWalk.addEventListener('click', () => setMode('walk'));
@@ -750,12 +823,19 @@ function updateDockWaypoints(envKey) {
     `;
   }).join('');
 
-  // Re-attach click listeners to each generated card
+  // Re-attach click and double-click listeners to each generated card
   waypointList.querySelectorAll('.waypoint-card').forEach((card) => {
     card.addEventListener('click', (e) => {
       e.stopPropagation();
       const poiId = card.getAttribute('data-poi');
       if (poiId) selectPoi(poiId);
+    });
+    card.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      const poiId = card.getAttribute('data-poi');
+      const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+      const poi = activePois.find((p) => p.id === poiId);
+      if (poi) flyToPoi(poi, 1.8);
     });
   });
 
@@ -1349,11 +1429,139 @@ function findAStarPath(start, target, obstacles, roomBound = 10, step = 0.25) {
   return simplified;
 }
 
-// Destination Pulsing Target Ring
+let targetRingTween = null;
+
+// Dynamic AR Floor Ribbon Canvas Texture (Neon Glow + Forward Moving Chevrons)
+function getRibbonTexture(colorVal = 0x10b981) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+
+  const hexStr = typeof colorVal === 'string' ? colorVal : `#${(colorVal || 0x10b981).toString(16).padStart(6, '0')}`;
+  const r = parseInt(hexStr.slice(1, 3), 16) || 16;
+  const g = parseInt(hexStr.slice(3, 5), 16) || 185;
+  const b = parseInt(hexStr.slice(5, 7), 16) || 129;
+
+  // 1. Feathered Neon Glow Edges
+  const grad = ctx.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
+  grad.addColorStop(0.18, `rgba(${r}, ${g}, ${b}, 0.35)`);
+  grad.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.9)`);
+  grad.addColorStop(0.82, `rgba(${r}, ${g}, ${b}, 0.35)`);
+  grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 64);
+
+  // 2. High-Intensity White Core Laser Stripe
+  const coreGrad = ctx.createLinearGradient(0, 0, 0, 64);
+  coreGrad.addColorStop(0.38, 'rgba(255, 255, 255, 0)');
+  coreGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
+  coreGrad.addColorStop(0.62, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = coreGrad;
+  ctx.fillRect(0, 0, 512, 64);
+
+  // 3. Directional Neon Arrow Chevrons (>>>)
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = `rgb(${r}, ${g}, ${b})`;
+  ctx.shadowBlur = 10;
+  const numChevrons = 8;
+  const step = 512 / numChevrons;
+  for (let i = 0; i < numChevrons; i++) {
+    const cx = i * step + step * 0.5;
+    const cy = 32;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, cy - 18);
+    ctx.lineTo(cx + 6, cy);
+    ctx.lineTo(cx - 12, cy + 18);
+    ctx.lineTo(cx - 4, cy + 18);
+    ctx.lineTo(cx + 14, cy);
+    ctx.lineTo(cx - 4, cy - 18);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+// Flat 3D Quad Mesh Ribbon along Floor (Width = 0.28m, y = 0.042m)
+function createRibbonGeometry(points, width = 0.28) {
+  const numPoints = points.length;
+  if (numPoints < 2) return new THREE.BufferGeometry();
+
+  const vertices = [];
+  const uvs = [];
+  const indices = [];
+
+  let accumulatedDist = 0;
+  const halfWidth = width / 2;
+
+  for (let i = 0; i < numPoints; i++) {
+    const current = points[i];
+
+    const dir = new THREE.Vector3();
+    if (i === 0) {
+      dir.subVectors(points[1], current);
+    } else if (i === numPoints - 1) {
+      dir.subVectors(current, points[i - 1]);
+    } else {
+      dir.subVectors(points[i + 1], points[i - 1]);
+    }
+    dir.y = 0;
+    dir.normalize();
+
+    const norm = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+
+    if (i > 0) {
+      accumulatedDist += points[i].distanceTo(points[i - 1]);
+    }
+
+    vertices.push(
+      current.x + norm.x * halfWidth,
+      0.042,
+      current.z + norm.z * halfWidth
+    );
+    uvs.push(accumulatedDist * 1.5, 0);
+
+    vertices.push(
+      current.x - norm.x * halfWidth,
+      0.042,
+      current.z - norm.z * halfWidth
+    );
+    uvs.push(accumulatedDist * 1.5, 1);
+
+    if (i < numPoints - 1) {
+      const v0 = i * 2;
+      const v1 = i * 2 + 1;
+      const v2 = (i + 1) * 2;
+      const v3 = (i + 1) * 2 + 1;
+
+      indices.push(v0, v1, v2);
+      indices.push(v1, v3, v2);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  return geo;
+}
+
+// Destination Concentric Target Ring (Enhanced with GSAP Pulsing Timeline)
 function createTargetRing(pos, color = 0x10b981) {
   if (targetPulsingRing) {
     if (Math.abs(targetPulsingRing.position.x - pos.x) < 0.05 && Math.abs(targetPulsingRing.position.z - pos.z) < 0.05) {
       return;
+    }
+    if (targetRingTween) {
+      targetRingTween.kill();
+      targetRingTween = null;
     }
     scene.remove(targetPulsingRing);
     targetPulsingRing.traverse((child) => {
@@ -1364,7 +1572,7 @@ function createTargetRing(pos, color = 0x10b981) {
   }
 
   const group = new THREE.Group();
-  group.position.set(pos.x, 0.035, pos.z);
+  group.position.set(pos.x, 0.046, pos.z);
 
   // Inner solid glowing disc
   const innerGeo = new THREE.RingGeometry(0.12, 0.28, 32);
@@ -1373,19 +1581,21 @@ function createTargetRing(pos, color = 0x10b981) {
     color: color,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.95
+    opacity: 0.95,
+    depthWrite: false
   });
   const innerMesh = new THREE.Mesh(innerGeo, innerMat);
   group.add(innerMesh);
 
   // Outer pulsing ripple ring
-  const outerGeo = new THREE.RingGeometry(0.4, 0.55, 32);
+  const outerGeo = new THREE.RingGeometry(0.36, 0.52, 32);
   outerGeo.rotateX(-Math.PI / 2);
   const outerMat = new THREE.MeshBasicMaterial({
     color: color,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.65
+    opacity: 0.7,
+    depthWrite: false
   });
   const outerMesh = new THREE.Mesh(outerGeo, outerMat);
   group.add(outerMesh);
@@ -1395,13 +1605,39 @@ function createTargetRing(pos, color = 0x10b981) {
   centerGeo.rotateX(-Math.PI / 2);
   const centerMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    depthWrite: false
   });
   const centerMesh = new THREE.Mesh(centerGeo, centerMat);
   group.add(centerMesh);
 
   scene.add(group);
   targetPulsingRing = group;
+
+  // GSAP Buttery Smooth Infinite Pulse Timeline
+  targetRingTween = gsap.timeline({ repeat: -1 })
+    .to(outerMesh.scale, {
+      x: 1.5,
+      z: 1.5,
+      duration: 1.25,
+      ease: "power1.out"
+    }, 0)
+    .to(outerMat, {
+      opacity: 0.1,
+      duration: 1.25,
+      ease: "power1.out"
+    }, 0)
+    .to(outerMesh.scale, {
+      x: 0.9,
+      z: 0.9,
+      duration: 1.05,
+      ease: "power1.in"
+    }, 1.25)
+    .to(outerMat, {
+      opacity: 0.7,
+      duration: 1.05,
+      ease: "power1.in"
+    }, 1.25);
 }
 
 function updateNavigationPath() {
@@ -1409,13 +1645,20 @@ function updateNavigationPath() {
     scene.remove(navPathLine);
     navPathLine.traverse((child) => {
       if (child.geometry) child.geometry.dispose();
-      if (child.material) child.material.dispose();
+      if (child.material) {
+        if (child.material.map) child.material.map.dispose();
+        child.material.dispose();
+      }
     });
     navPathLine = null;
   }
 
   if (!activeTargetPoi) {
     if (targetPulsingRing) {
+      if (targetRingTween) {
+        targetRingTween.kill();
+        targetRingTween = null;
+      }
       scene.remove(targetPulsingRing);
       targetPulsingRing.traverse((child) => {
         if (child.geometry) child.geometry.dispose();
@@ -1433,31 +1676,40 @@ function updateNavigationPath() {
 
   currentNavSmoothPoints = findAStarPath(start, target, obstacles, (ROOM_SIZE / 2) - 0.5, 0.25);
 
-  const pathGeo = new THREE.BufferGeometry().setFromPoints(currentNavSmoothPoints);
+  if (currentNavSmoothPoints.length < 2) return;
 
-  // Dual-Layer Minimalist Glowing Path
-  const coreMat = new THREE.LineBasicMaterial({
+  const ribbonGeo = createRibbonGeometry(currentNavSmoothPoints, 0.28);
+  const texture = getRibbonTexture(activeTargetPoi.color || 0x10b981);
+
+  const ribbonMat = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    opacity: 0.92,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+
+  // Extra sharp white laser core line hovering slightly above ribbon
+  const coreLineGeo = new THREE.BufferGeometry().setFromPoints(currentNavSmoothPoints);
+  const coreLineMat = new THREE.LineBasicMaterial({
     color: 0xffffff,
-    linewidth: 2,
     transparent: true,
     opacity: 0.95
   });
-  const coreLine = new THREE.Line(pathGeo, coreMat);
-
-  const glowMat = new THREE.LineBasicMaterial({
-    color: activeTargetPoi.color || 0x10b981,
-    linewidth: 5,
-    transparent: true,
-    opacity: 0.75
-  });
-  const glowLine = new THREE.Line(pathGeo, glowMat);
+  const coreLine = new THREE.Line(coreLineGeo, coreLineMat);
+  coreLine.position.y = 0.048;
 
   const pathGroup = new THREE.Group();
-  pathGroup.add(glowLine);
+  pathGroup.add(ribbonMesh);
   pathGroup.add(coreLine);
+  pathGroup.userData = { texture: texture };
 
   navPathLine = pathGroup;
   scene.add(navPathLine);
+
+  // Smooth entrance fade via GSAP
+  gsap.from(ribbonMat, { opacity: 0, duration: 0.45, ease: "power2.out" });
 
   createTargetRing(activeTargetPoi.pos, activeTargetPoi.color || 0x10b981);
 
@@ -1483,6 +1735,7 @@ const poiDist = document.getElementById('poi-dist');
 const poiWalkTime = document.getElementById('poi-walk-time');
 const poiCloseBtn = document.getElementById('poi-close-btn');
 const btnPoiNav = document.getElementById('btn-poi-navigate');
+const btnPoiFly = document.getElementById('btn-poi-fly');
 const activeRouteBanner = document.getElementById('active-route-banner');
 const routeTargetName = document.getElementById('route-target-name');
 const btnClearRoute = document.getElementById('btn-clear-route');
@@ -1632,12 +1885,19 @@ function clearNavigation() {
   });
 }
 
-// Initial Left Dock Click Listeners (if pre-rendered)
+// Initial Left Dock Click & Double-Click Listeners (if pre-rendered)
 document.querySelectorAll('.waypoint-card').forEach((card) => {
   card.addEventListener('click', (e) => {
     e.stopPropagation();
     const poiId = card.getAttribute('data-poi');
     if (poiId) selectPoi(poiId);
+  });
+  card.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    const poiId = card.getAttribute('data-poi');
+    const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+    const poi = activePois.find((p) => p.id === poiId);
+    if (poi) flyToPoi(poi, 1.8);
   });
 });
 
@@ -1729,8 +1989,29 @@ if (btnPoiNav) {
     e.stopPropagation();
     if (!activeTargetPoi) return;
     updateNavigationPath();
-    camera.lookAt(activeTargetPoi.pos.x, EYE_HEIGHT, activeTargetPoi.pos.z);
     if (poiModal) poiModal.style.display = 'none';
+
+    // Smooth camera look-at towards path start with GSAP
+    if (currentNavSmoothPoints.length > 2) {
+      const nextPt = currentNavSmoothPoints[1];
+      const lookTarget = new THREE.Vector3(nextPt.x, EYE_HEIGHT, nextPt.z);
+      gsap.to(camera.position, {
+        duration: 0.7,
+        ease: "power2.out",
+        onUpdate: () => {
+          camera.lookAt(lookTarget);
+        }
+      });
+    }
+  });
+}
+
+if (btnPoiFly) {
+  btnPoiFly.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!activeTargetPoi) return;
+    if (poiModal) poiModal.style.display = 'none';
+    flyToPoi(activeTargetPoi, 1.8);
   });
 }
 
@@ -2267,19 +2548,13 @@ function animate() {
     }
   });
 
-  // Animate Navigation Path
-  if (navPathLine && navPathLine.material) {
-    navPathLine.material.dashOffset -= delta * 1.5;
+  // Animate AR Floor Ribbon (smooth gliding chevrons towards target)
+  if (navPathLine && navPathLine.userData && navPathLine.userData.texture) {
+    navPathLine.userData.texture.offset.x -= delta * 0.9;
   }
 
-  // Animate Pulsing Concentric Destination Ring
-  if (targetPulsingRing && targetPulsingRing.children[1]) {
-    const pTime = performance.now() * 0.003;
-    const pScale = 1.0 + 0.35 * Math.sin(pTime);
-    targetPulsingRing.children[1].scale.set(pScale, 1, pScale);
-    if (targetPulsingRing.children[1].material) {
-      targetPulsingRing.children[1].material.opacity = 0.65 - 0.25 * Math.sin(pTime);
-    }
+  // Gentle high-tech radar scanner rotation on Target Ring
+  if (targetPulsingRing) {
     targetPulsingRing.rotation.y += delta * 0.4;
   }
 
@@ -2320,7 +2595,7 @@ function animate() {
     // Dynamic FOV for sweeping drone cinematography
     camera.fov += (72 - camera.fov) * (1 - Math.exp(-6 * delta));
     camera.updateProjectionMatrix();
-  } else if (currentMode === 'walk' && pointerControls.isLocked) {
+  } else if (currentMode === 'walk' && pointerControls.isLocked && !isCameraTransitioning) {
     const isMoving = moveState.forward || moveState.backward || moveState.left || moveState.right;
     const currentSpeed = moveState.sprint ? 6.8 : walkSpeed;
 
@@ -2376,8 +2651,7 @@ function animate() {
         return false;
       };
 
-      const wasColliding = isColliding(prevPosX, prevPosZ);
-      if (!wasColliding && isColliding(camera.position.x, camera.position.z)) {
+      if (isColliding(camera.position.x, camera.position.z)) {
         const candX = camera.position.x;
         const candZ = camera.position.z;
 
@@ -2419,7 +2693,7 @@ function animate() {
     const LIMIT = (ROOM_SIZE / 2) - 0.5;
     camera.position.x = Math.max(-LIMIT, Math.min(LIMIT, camera.position.x));
     camera.position.z = Math.max(-LIMIT, Math.min(LIMIT, camera.position.z));
-  } else if (currentMode === 'dollhouse') {
+  } else if (currentMode === 'dollhouse' && !isCameraTransitioning) {
     orbitControls.update();
   }
 
