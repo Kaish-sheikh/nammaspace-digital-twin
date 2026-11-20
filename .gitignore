@@ -8,6 +8,8 @@ viewer/dist/
 
 # Logs & temp
 *.log
+.chrome-temp*
+viewer/.chrome-temp*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -16,9 +18,21 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Large 3D point cloud / raw meshes exceeding GitHub 100MB limit
+*.ply
+
+# Intermediate / raw model files & duplicates
+viewer/public/*_raw.*
+viewer/public/*_unfiltered.*
+viewer/public/Milano, Little Nail Shop-compressed-50pct.*
+
+# Testing screenshots & debug captures
+viewer/screenshot_*.png
+viewer/scripts/
+
 # Local reference files (kept on machine, hidden from git & judges)
 GLOSSARY.md
-
-# Competition submission dossiers (uploaded to Google Drive, hidden from GitHub)
+CONVERSATION_HISTORY.md
+archive/
 submission/
 ROUND1_TECHNICAL_ABSTRACT.md

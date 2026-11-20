@@ -30,44 +30,21 @@
           <span class="status-dot"></span>
           <span class="status-text" id="status-fps">60 FPS</span>
           <span class="status-divider">•</span>
-          <span class="status-fidelity" id="status-fidelity">1.13M Splats • Photorealistic 3DGS</span>
+          <span class="status-fidelity" id="status-fidelity">2.48M Splats • Photorealistic 3DGS</span>
         </div>
 
-        <!-- Triple Environment Showcase Switcher -->
+        <!-- Multi-Environment Showcase Switcher -->
         <div class="env-switcher">
-          <button id="btn-env-studio" class="env-btn active" title="Ultra-HD Photorealistic Indoor Twin">
-            Studio (1.13M)
+          <button id="btn-env-milano" class="env-btn active" title="Milano Nail Shop 3D Gaussian Splat Digital Twin">
+            Milano (2.48M)
           </button>
-          <button id="btn-env-atrium" class="env-btn" title="Grand Commercial Complex & Atrium Concourse">
-            Atrium (1.73M)
-          </button>
-          <button id="btn-env-garden" class="env-btn" title="Open-Air Campus Courtyard Twin">
-            Courtyard (3.14M)
+          <button id="btn-env-apartment" class="env-btn" title="Executive Multi-Room Apartment Digital Twin">
+            Apartment (1.83M)
           </button>
         </div>
       </div>
 
 
-
-      <!-- Center Spatial Telemetry -->
-      <div class="header-center">
-        <div class="telemetry-capsule">
-          <div class="telem-item">
-            <span class="telem-label">COMPASS</span>
-            <span class="telem-val" id="heading-label">0° N</span>
-          </div>
-          <div class="telem-divider"></div>
-          <div class="telem-item">
-            <span class="telem-label">POSITION</span>
-            <span class="telem-val" id="coords-label">X: 0.0, Z: 5.0</span>
-          </div>
-          <div class="telem-divider"></div>
-          <div class="telem-item">
-            <span class="telem-label">MODE</span>
-            <span class="telem-val mode-active" id="mode-label">WALK (1ST PERSON)</span>
-          </div>
-        </div>
-      </div>
 
       <!-- Right Competition Badge & Utility Controls -->
       <div class="header-right">
@@ -123,65 +100,65 @@
       </div>
 
       <div class="waypoint-list">
-        <button class="waypoint-card" data-poi="studio_meeting">
-          <div class="wp-icon wp-red">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-          </div>
-          <div class="wp-info">
-            <div class="wp-top">
-              <span class="wp-title">Meeting Room 4</span>
-              <span class="wp-tag">OFFICE</span>
-            </div>
-            <div class="wp-meta">
-              <span class="wp-dist" data-dist="studio_meeting">-- m</span>
-              <span class="wp-action">Directions →</span>
-            </div>
-          </div>
-        </button>
-
-        <button class="waypoint-card" data-poi="studio_lounge">
+        <button class="waypoint-card" data-poi="apt_hall">
           <div class="wp-icon wp-orange">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"></path><path d="M2 15h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>
-          </div>
-          <div class="wp-info">
-            <div class="wp-top">
-              <span class="wp-title">3-Seater Sofa & Lounge</span>
-              <span class="wp-tag">LOUNGE</span>
-            </div>
-            <div class="wp-meta">
-              <span class="wp-dist" data-dist="studio_lounge">-- m</span>
-              <span class="wp-action">Directions →</span>
-            </div>
-          </div>
-        </button>
-
-        <button class="waypoint-card" data-poi="studio_suite">
-          <div class="wp-icon wp-blue">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16"></path><circle cx="14" cy="12" r="1"></circle></svg>
-          </div>
-          <div class="wp-info">
-            <div class="wp-top">
-              <span class="wp-title">Executive Suite A</span>
-              <span class="wp-tag">SUITE</span>
-            </div>
-            <div class="wp-meta">
-              <span class="wp-dist" data-dist="studio_suite">-- m</span>
-              <span class="wp-action">Directions →</span>
-            </div>
-          </div>
-        </button>
-
-        <button class="waypoint-card" data-poi="studio_entrance">
-          <div class="wp-icon wp-green">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           </div>
           <div class="wp-info">
             <div class="wp-top">
-              <span class="wp-title">Suite Entrance Portal</span>
-              <span class="wp-tag">ENTRANCE</span>
+              <span class="wp-title">Central Living Hall</span>
+              <span class="wp-tag">HALL</span>
             </div>
             <div class="wp-meta">
-              <span class="wp-dist" data-dist="studio_entrance">-- m</span>
+              <span class="wp-dist" data-dist="apt_hall">-- m</span>
+              <span class="wp-action">Directions →</span>
+            </div>
+          </div>
+        </button>
+
+        <button class="waypoint-card" data-poi="apt_room1">
+          <div class="wp-icon wp-blue">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>
+          </div>
+          <div class="wp-info">
+            <div class="wp-top">
+              <span class="wp-title">Master Bedroom</span>
+              <span class="wp-tag">BEDROOM</span>
+            </div>
+            <div class="wp-meta">
+              <span class="wp-dist" data-dist="apt_room1">-- m</span>
+              <span class="wp-action">Directions →</span>
+            </div>
+          </div>
+        </button>
+
+        <button class="waypoint-card" data-poi="apt_room2">
+          <div class="wp-icon wp-green">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>
+          </div>
+          <div class="wp-info">
+            <div class="wp-top">
+              <span class="wp-title">Guest Bedroom</span>
+              <span class="wp-tag">BEDROOM</span>
+            </div>
+            <div class="wp-meta">
+              <span class="wp-dist" data-dist="apt_room2">-- m</span>
+              <span class="wp-action">Directions →</span>
+            </div>
+          </div>
+        </button>
+
+        <button class="waypoint-card" data-poi="apt_washroom">
+          <div class="wp-icon wp-cyan">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-1-.5C4.67 3 4 3.67 4 4.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4.5c0-.83-.67-1.5-1.5-1.5-.39 0-.77.16-1.04.43L15 6"></path></svg>
+          </div>
+          <div class="wp-info">
+            <div class="wp-top">
+              <span class="wp-title">Toilet & Washroom</span>
+              <span class="wp-tag">WASHROOM</span>
+            </div>
+            <div class="wp-meta">
+              <span class="wp-dist" data-dist="apt_washroom">-- m</span>
               <span class="wp-action">Directions →</span>
             </div>
           </div>
@@ -200,34 +177,44 @@
       </div>
     </aside>
 
-    <!-- Top-Right Holographic Radar Minimap -->
-    <div id="minimap-container">
-      <div class="radar-header">
-        <span class="radar-title">SPATIAL RADAR</span>
-        <span class="radar-scale">1:1 SCALE</span>
+    <!-- Dynamic Turn-by-Turn GPS Banner (GTA VI Style) -->
+    <div id="gps-turn-banner" class="gps-turn-banner" style="display: none;">
+      <div class="turn-icon-wrap" id="gps-turn-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
       </div>
-      <div class="radar-canvas-wrap">
-        <canvas id="minimap" width="180" height="180"></canvas>
-        <div class="radar-crosshair"></div>
-        <div class="radar-sweep"></div>
-      </div>
-      <div class="radar-legend">
-        <div class="legend-item"><span class="dot player"></span> You</div>
-        <div class="legend-item"><span class="dot landmark"></span> Landmark</div>
-        <div class="legend-item"><span class="dot route"></span> Path</div>
+      <div class="turn-info">
+        <span class="turn-text" id="gps-turn-text">GPS NAVIGATION ACTIVE</span>
+        <span class="turn-sub" id="gps-turn-sub">Approaching destination</span>
       </div>
     </div>
 
-    <!-- Bottom Center Mode Controller & Keymap Help -->
-    <nav id="bottom-hud">
-      <div id="mode-bar">
-        <button id="btn-walk" class="active">
-          Walk Mode <kbd>V</kbd>
-        </button>
-        <button id="btn-dollhouse">
-          Dollhouse View <kbd>V</kbd>
-        </button>
+    <!-- Top-Right GTA VI Dynamic Minimap & Architectural Radar -->
+    <div id="minimap-container">
+      <div class="radar-header">
+        <div class="radar-brand">
+          <span class="radar-dot"></span>
+          <span class="radar-title">SPATIAL GPS</span>
+        </div>
+        <div class="radar-actions">
+          <button id="btn-minimap-expand" class="radar-action-btn" title="Expand / Resize Minimap (Press M)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+          </button>
+          <button id="btn-open-blueprint" class="radar-action-btn" title="Open Full-Screen Blueprint (Press Shift+M)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
+          </button>
+        </div>
       </div>
+      <div class="radar-canvas-wrap">
+        <canvas id="minimap" width="200" height="200"></canvas>
+      </div>
+      <div class="radar-footer">
+        <span class="radar-key-hint">Press <kbd>M</kbd> to toggle</span>
+        <span class="radar-scale" id="radar-scale-status">1:1 SCALE</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center Keymap Help -->
+    <nav id="bottom-hud">
       <div class="hud-helper-pill">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
         <span class="helper-divider">•</span>
@@ -325,6 +312,10 @@
             <span class="fly-icon">✈</span>
             <span>Fly To</span>
           </button>
+          <button id="btn-poi-teleport" class="poi-teleport-btn" style="display: none;" title="Instant Room Teleportation">
+            <span class="teleport-icon">⚡</span>
+            <span id="btn-poi-teleport-label">Enter Room</span>
+          </button>
         </div>
       </div>
     </div>
@@ -340,6 +331,70 @@
       </div>
     </div>
 
+    <!-- Interactive Approach Doorway Toast -->
+    <div id="doorway-toast" style="display: none;">
+      <div class="toast-content" style="background: rgba(14, 165, 233, 0.95); border-color: rgba(56, 189, 248, 0.4);">
+        <span class="toast-icon">🚪</span>
+        <div class="toast-text">
+          <span class="toast-title" id="doorway-toast-title">Passage Unlocked</span>
+          <span class="toast-sub">Approaching doorway — clear passage engaged</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doorway Proximity Teleport Prompt HUD -->
+    <div id="doorway-portal-hud" class="portal-hud-banner" style="display: none;">
+      <div class="portal-prompt-box">
+        <span class="portal-key-badge">E</span>
+        <div class="portal-prompt-text">
+          <span class="portal-prompt-title" id="portal-title">ENTER ROOM 1</span>
+          <span class="portal-prompt-sub" id="portal-sub">Tap or press [E] to step inside</span>
+        </div>
+        <span class="portal-prompt-arrow">➔</span>
+      </div>
+    </div>
+
+    <!-- Stage 3: Full-Screen Architectural Blueprint Modal (GTA VI / Dual-Mode Map) -->
+    <div id="blueprint-modal" class="blueprint-modal" style="display: none;">
+      <div class="bp-header">
+        <div class="bp-title-wrap">
+          <div class="bp-dot"></div>
+          <div>
+            <div class="bp-title">ARCHITECTURAL BLUEPRINT 2D</div>
+            <div class="bp-sub" id="bp-env-sub">CAD Spatial Twin • Functional Color Zones</div>
+          </div>
+        </div>
+        <div class="bp-controls">
+          <button id="btn-bp-zoom-in" class="bp-btn" title="Zoom In">+</button>
+          <button id="btn-bp-zoom-out" class="bp-btn" title="Zoom Out">−</button>
+          <button id="btn-bp-reset" class="bp-btn" title="Reset View">Reset</button>
+          <button id="btn-close-blueprint" class="bp-btn bp-close-btn" title="Close Blueprint (Esc / M)">✕</button>
+        </div>
+      </div>
+
+      <div class="bp-canvas-wrap">
+        <canvas id="blueprint-canvas"></canvas>
+        <div class="bp-hint-bar">
+          <span>🖱️ Drag to Pan</span> • <span>🔍 Scroll to Zoom</span> • <span>🎯 Click Room to Navigate or Teleport</span> • <span>Press <kbd>M</kbd> or <kbd>Esc</kbd> to Return</span>
+        </div>
+      </div>
+
+      <!-- Action Popover Card -->
+      <div id="bp-action-popover" class="bp-action-popover" style="display: none;">
+        <div class="popover-badge" id="bp-popover-badge">ROOM ZONE</div>
+        <h4 class="popover-title" id="bp-popover-title">Zone Name</h4>
+        <p class="popover-desc" id="bp-popover-desc">Zone description</p>
+        <div class="popover-dist" id="bp-popover-dist">4.2m away</div>
+        <div class="popover-actions">
+          <button id="bp-btn-navigate" class="popover-btn btn-nav">Navigate (A*)</button>
+          <button id="bp-btn-teleport" class="popover-btn btn-tele">⚡ Teleport</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cinematic Portal Fade Overlay -->
+    <div id="portal-fade-overlay" class="portal-fade-overlay" style="opacity: 0; pointer-events: none;"></div>
+
     <!-- Click to Enter Blocker Overlay -->
     <div id="blocker">
       <div class="hero-modal">
@@ -349,12 +404,12 @@
 
         <div class="feature-strip">
           <div class="feat-card">
-            <span class="feat-num">3.14M</span>
+            <span class="feat-num">2.48M</span>
             <span class="feat-label">Peak Radiance Splats</span>
           </div>
           <div class="feat-card">
-            <span class="feat-num">3 Spaces</span>
-            <span class="feat-label">Studio • Atrium • Courtyard</span>
+            <span class="feat-num">4 Spaces</span>
+            <span class="feat-label">Milano • Apartment • Rooms</span>
           </div>
           <div class="feat-card">
             <span class="feat-num">60 FPS</span>

@@ -4,6 +4,46 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
 import { gsap } from 'gsap';
+import { NAMMASPACE_POIS } from './data/pois.js';
+import {
+  ENV_OBSTACLES,
+  ROOM_BOUNDARIES,
+  INTERIOR_OBJECTS,
+  DEFAULT_CLEARANCE,
+  POI_APPROACH_POINTS,
+  ENVIRONMENT_WALKABLE_BOUNDS,
+  isBlocked,
+  isPointInAABB,
+  snapToWalkable,
+  getApproachPoint,
+  isInOpenDoorway,
+  getNearbyDoorway
+} from './data/obstacles.js';
+import {
+  findAStarPath,
+  calculateWalkMetrics
+} from './navigation/pathfinder.js';
+import {
+  createRibbonGeometry,
+  getRibbonTexture,
+  createTargetRing,
+  createNavigationPathGroup,
+  createWalkingArrow,
+  updatePathAnimation,
+  disposePathGroup,
+  disposeTargetRing
+} from './navigation/pathRenderer.js';
+import {
+  initSearchUI,
+  searchPOIs,
+  filterWaypoints as searchUIFilterWaypoints,
+  updateRouteMetricsHUD,
+  hideRouteBanner
+} from './ui/searchUI.js';
+import { MinimapRenderer, MINIMAP_STAGES } from './ui/minimapRenderer.js';
+import { BlueprintModal } from './ui/blueprintModal.js';
+import { getFloorPlan } from './data/floorplans.js';
+import { createEnvironmentCollisionMesh, checkPlayerCollision } from './navigation/voxelCollider.js';
 
 // ==========================================
 // 1. SCENE & CANVAS SETUP
@@ -11,19 +51,34 @@ import { gsap } from 'gsap';
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07080c);
 
-const EYE_HEIGHT = 1.6;
+const EYE_HEIGHT = 1.78;
 const camera = new THREE.PerspectiveCamera(
-  75,
+  62,
   window.innerWidth / window.innerHeight,
   0.1,
   1000
 );
 camera.position.set(0, EYE_HEIGHT, 5);
 
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: 'high-performance'
-});
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance'
+  });
+} catch (e1) {
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      powerPreference: 'default'
+    });
+  } catch (e2) {
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      failIfMajorPerformanceCaveat: false
+    });
+  }
+}
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -36,7 +91,7 @@ renderer.domElement.style.zIndex = '0';
 document.body.appendChild(renderer.domElement);
 
 // ==========================================
-// 2. CONTROLS (Walk Mode vs Dollhouse Mode)
+// 2. CONTROLS & COMPREHENSIVE ENGINE STATE
 // ==========================================
 let currentMode = 'walk';
 
@@ -47,6 +102,30 @@ const orbitControls = new OrbitControls(camera, renderer.domElement);
 orbitControls.enableDamping = true;
 orbitControls.dampingFactor = 0.05;
 orbitControls.enabled = false;
+
+// Locomotion & Drag-to-Look Engine State
+let isDraggingLook = false;
+let lastLookPos = { x: 0, y: 0 };
+const _lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+// Navigation & Route Guidance State
+let activeTargetPoi = null;
+let navPathLine = null;
+let navWalkingArrow = null;
+let targetPulsingRing = null;
+let targetRingTween = null;
+let currentNavSmoothPoints = [];
+let lastNavPathUpdateTime = 0;
+let currentFloorElevation = 0.0;
+
+// Proximity Warning & Developer Diagnostics State
+let devModeActive = false;
+let devWireframeGroup = null;
+let proximityHighlightGroup = null;
+let activeDoorwayToastTimeout = null;
+let currentUnlockedDoorwayId = null;
+let blueprintModal = null;
+let activeCollisionMesh = null;
 
 // DOM Elements
 const blocker = document.getElementById('blocker');
@@ -66,6 +145,27 @@ const btnStopTour = document.getElementById('btn-stop-tour');
 const cinematicBanner = document.getElementById('cinematic-banner');
 const btnCollision = document.getElementById('btn-collision');
 const collisionBtnText = document.getElementById('collision-btn-text');
+
+// Route, Navigation & POI Modal Elements (Top-level declaration for early lifecycle access)
+const poiModal = document.getElementById('poi-modal');
+const poiTitle = document.getElementById('poi-title');
+const poiDesc = document.getElementById('poi-desc');
+const poiBadge = document.getElementById('poi-badge');
+const poiCoords = document.getElementById('poi-coords');
+const poiDist = document.getElementById('poi-dist');
+const poiWalkTime = document.getElementById('poi-walk-time');
+const poiCloseBtn = document.getElementById('poi-close-btn');
+const btnPoiNav = document.getElementById('btn-poi-navigate');
+const btnPoiFly = document.getElementById('btn-poi-fly');
+const activeRouteBanner = document.getElementById('active-route-banner');
+const routeTargetName = document.getElementById('route-target-name');
+const btnClearRoute = document.getElementById('btn-clear-route');
+const navToast = document.getElementById('nav-toast');
+const mapsSearchInput = document.getElementById('maps-search-input');
+const btnClearSearch = document.getElementById('btn-clear-search');
+const btnTogglePins = document.getElementById('btn-toggle-pins');
+const minimapCanvas = document.getElementById('minimap');
+let destinationReachedTimeout = null;
 let collisionEnabled = true;
 
 function toggleCollision(forceState) {
@@ -98,7 +198,9 @@ if (btnEnter) {
     if (btnEnter.disabled) return;
     hasEnteredTwin = true;
     if (blocker) blocker.style.display = 'none';
-    if (currentMode === 'walk') pointerControls.lock();
+    if (currentMode === 'walk') {
+      try { pointerControls.lock(); } catch (err) { }
+    }
   });
 }
 
@@ -107,23 +209,28 @@ if (blocker) {
     if (btnEnter && btnEnter.disabled) return;
     hasEnteredTwin = true;
     if (blocker) blocker.style.display = 'none';
-    if (currentMode === 'walk') pointerControls.lock();
+    if (currentMode === 'walk') {
+      try { pointerControls.lock(); } catch (err) { }
+    }
   });
 }
 
 pointerControls.addEventListener('lock', () => {
   hasEnteredTwin = true;
+  isDraggingLook = false;
   if (blocker) blocker.style.display = 'none';
   if (crosshair) crosshair.style.opacity = '1';
 });
 
 pointerControls.addEventListener('unlock', () => {
-  // CRITICAL: Never reopen the start menu blocker once entered!
-  // This lets the cursor move freely so the user can click between models or use the UI.
+  // Never reopen the start menu blocker once entered!
   if (!hasEnteredTwin && currentMode === 'walk' && blocker) {
     blocker.style.display = 'flex';
   }
   if (crosshair) crosshair.style.opacity = '0';
+  if (currentMode === 'walk') {
+    document.body.style.cursor = 'grab';
+  }
 });
 
 let isCameraTransitioning = false;
@@ -145,8 +252,10 @@ function setMode(mode) {
     if (btnDollhouse) btnDollhouse.classList.add('active');
     if (btnWalk) btnWalk.classList.remove('active');
 
-    const targetCamPos = { x: 0, y: 7.2, z: 8.5 };
-    const lookTarget = new THREE.Vector3(0, 0.8, 0);
+    const isApt = currentEnv === 'apartment';
+    const isMilano = currentEnv === 'milano' || currentEnv === 'nailshop';
+    const targetCamPos = isMilano ? { x: -0.2, y: 1.85, z: 1.1 } : (isApt ? { x: 0.3, y: 8.8, z: 9.8 } : { x: 0, y: 7.2, z: 8.5 });
+    const lookTarget = isMilano ? new THREE.Vector3(0, 0.8, -0.5) : (isApt ? new THREE.Vector3(0.3, 0.8, 1.5) : new THREE.Vector3(0, 0.8, 0));
 
     gsap.to(camera.position, {
       x: targetCamPos.x,
@@ -185,10 +294,26 @@ function setMode(mode) {
       onComplete: () => {
         if (crosshair) crosshair.style.opacity = '1';
         isCameraTransitioning = false;
-        pointerControls.lock();
+        try {
+          pointerControls.lock();
+        } catch (e) {
+          console.warn('Pointer lock engage skipped:', e);
+        }
       }
     });
   }
+}
+
+if (btnWalk) {
+  btnWalk.addEventListener('click', () => {
+    setMode('walk');
+    try {
+      pointerControls.lock();
+    } catch (e) { }
+  });
+}
+if (btnDollhouse) {
+  btnDollhouse.addEventListener('click', () => setMode('dollhouse'));
 }
 
 function flyToPoi(poi, duration = 1.6) {
@@ -226,16 +351,13 @@ function flyToPoi(poi, duration = 1.6) {
   });
 }
 
-if (btnWalk) btnWalk.addEventListener('click', () => setMode('walk'));
-if (btnDollhouse) btnDollhouse.addEventListener('click', () => setMode('dollhouse'));
-
 // Fullscreen Toggle
 if (btnFullscreen) {
   btnFullscreen.addEventListener('click', () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
+      document.documentElement.requestFullscreen().catch(() => { });
     } else {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().catch(() => { });
     }
   });
 }
@@ -336,12 +458,24 @@ document.addEventListener('keydown', (event) => {
     }
     return;
   }
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && (code === 'KeyE' || key === 'e')) {
+    event.preventDefault();
+    toggleDeveloperMode();
+    return;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.shiftKey && (code === 'KeyE' || key === 'e')) {
+    if (typeof activeNearbyPortal !== 'undefined' && activeNearbyPortal) {
+      event.preventDefault();
+      triggerPortalTeleport(activeNearbyPortal);
+      return;
+    }
+  }
 
   // If tour is playing and player touches movement keys, smoothly hand control back to game
   const isMoveKey = code === 'KeyW' || key === 'w' || code === 'ArrowUp' || key === 'arrowup' ||
-                    code === 'KeyS' || key === 's' || code === 'ArrowDown' || key === 'arrowdown' ||
-                    code === 'KeyA' || key === 'a' || code === 'ArrowLeft' || key === 'arrowleft' ||
-                    code === 'KeyD' || key === 'd' || code === 'ArrowRight' || key === 'arrowright';
+    code === 'KeyS' || key === 's' || code === 'ArrowDown' || key === 'arrowdown' ||
+    code === 'KeyA' || key === 'a' || code === 'ArrowLeft' || key === 'arrowleft' ||
+    code === 'KeyD' || key === 'd' || code === 'ArrowRight' || key === 'arrowright';
 
   if (typeof isTourActive !== 'undefined' && isTourActive && isMoveKey) {
     if (typeof stopCinematicTour === 'function') stopCinematicTour();
@@ -390,12 +524,72 @@ window.addEventListener('auxclick', (event) => {
   }
 });
 
+
+// ==========================================
+// 3.6 🖱️ DRAG-TO-LOOK & HYBRID POINTER SYSTEM
+// ==========================================
+let pointerStartX = 0;
+let pointerStartY = 0;
+let hasPointerMoved = false;
+
+window.addEventListener('pointerdown', (e) => {
+  if (currentMode !== 'walk') return;
+  if (e.target?.closest && e.target.closest('#header-bar, #poi-modal, #dock-container, #help-modal, #cinematic-banner, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select')) {
+    return;
+  }
+  if (!pointerControls.isLocked) {
+    isDraggingLook = true;
+    pointerStartX = e.clientX;
+    pointerStartY = e.clientY;
+    lastLookPos.x = e.clientX;
+    lastLookPos.y = e.clientY;
+    hasPointerMoved = false;
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (currentMode !== 'walk') return;
+  if (isDraggingLook && !pointerControls.isLocked) {
+    const dx = e.clientX - lastLookPos.x;
+    const dy = e.clientY - lastLookPos.y;
+    lastLookPos.x = e.clientX;
+    lastLookPos.y = e.clientY;
+
+    if (Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) > 5) {
+      hasPointerMoved = true;
+    }
+
+    _lookEuler.setFromQuaternion(camera.quaternion);
+    _lookEuler.y -= dx * 0.003;
+    _lookEuler.x -= dy * 0.003;
+    _lookEuler.x = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, _lookEuler.x));
+    camera.quaternion.setFromEuler(_lookEuler);
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (currentMode !== 'walk') return;
+  if (isDraggingLook) {
+    isDraggingLook = false;
+    const isUI = e.target?.closest ? e.target.closest('#header-bar, #poi-modal, #dock-container, #help-modal, #cinematic-banner, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select') : null;
+    if (!hasPointerMoved && !isUI) {
+      try {
+        pointerControls.lock();
+      } catch (err) { }
+    }
+  }
+});
+
+window.addEventListener('pointercancel', () => {
+  isDraggingLook = false;
+});
+
 // ==========================================
 // 4. 🔥 DUAL-ENVIRONMENT SPATIAL ENGINE
 // ==========================================
 const ROOM_SIZE = 20;
 
-// Grounding dark obsidian floor plane
+// Grounding dark obsidian floor plane (Disabled to prevent synthetic polygon occlusion with real 3D Gaussian splat floors)
 const floorGeo = new THREE.PlaneGeometry(ROOM_SIZE, ROOM_SIZE);
 const floorMat = new THREE.MeshStandardMaterial({
   color: 0x07080c,
@@ -405,7 +599,8 @@ const floorMat = new THREE.MeshStandardMaterial({
 const floorMesh = new THREE.Mesh(floorGeo, floorMat);
 floorMesh.rotation.x = -Math.PI / 2;
 floorMesh.position.y = -0.01;
-scene.add(floorMesh);
+floorMesh.visible = false;
+// scene.add(floorMesh); // Hidden for pure photorealistic 3DGS fidelity without planar slicing artifacts
 
 // Floor Grid & Lighting (Floor plane only, grid hidden for photorealism)
 const gridHelper = new THREE.GridHelper(ROOM_SIZE, 20, 0x3b82f6, 0x1e293b);
@@ -445,13 +640,29 @@ hologramGroup.add(scanPlane);
 scene.add(hologramGroup);
 
 let splatViewer = null;
-let currentEnv = 'studio';
+let currentEnv = 'milano';
 let currentSplatScale = 1.0;
 let streamInterval = null;
 let currentProgress = 15;
 
 const ENV_CONFIGS = {
+  milano: {
+    id: 'milano',
+    name: 'Milano Nail Shop',
+    path: '/milano.ksplat',
+    fallbackPath: '/milano.ksplat',
+    sourcePath: 'c:\\Users\\LENOVO\\Downloads\\Milano, Little Nail Shop-compressed-50pct.ply',
+    size: '2.48M Splats',
+    splatCount: '2,477,578 Splats',
+    fidelity: 'Photorealistic 3DGS',
+    rotation: { x: Math.PI, y: 0.0873, z: 0 },
+    position: { x: 0, y: 0.0, z: 0 },
+    scale: { x: 1.0, y: 1.0, z: 1.0 },
+    splatScale: 1.0,
+    cameraPos: { x: -0.5, y: EYE_HEIGHT, z: 0.2 }
+  },
   studio: {
+    id: 'studio',
     name: 'Ultra-HD Studio',
     path: '/studio_room.splat',
     size: '1.13M Splats',
@@ -464,6 +675,7 @@ const ENV_CONFIGS = {
     cameraPos: { x: 0, y: EYE_HEIGHT, z: 3.2 }
   },
   atrium: {
+    id: 'atrium',
     name: 'Commercial Atrium',
     path: '/atrium.splat',
     size: '1.73M Splats',
@@ -476,6 +688,7 @@ const ENV_CONFIGS = {
     cameraPos: { x: 0, y: EYE_HEIGHT, z: 2.8 }
   },
   garden: {
+    id: 'garden',
     name: 'Spatial Courtyard',
     path: '/garden.ksplat',
     size: '3.14M Splats',
@@ -486,8 +699,89 @@ const ENV_CONFIGS = {
     scale: { x: 1.0, y: 1.0, z: 1.0 },
     splatScale: 1.0,
     cameraPos: { x: 0.2, y: EYE_HEIGHT, z: 3.5 }
+  },
+  apartment: {
+    id: 'apartment',
+    name: 'Executive Apartment',
+    path: '/apartment_clean.ksplat',
+    fallbackPath: '/apartment.ksplat',
+    size: '1.83M Splats',
+    splatCount: '1,834,497 Splats',
+    fidelity: 'Photorealistic 3DGS (Lossless 32-bit Float)',
+    rotation: { x: Math.PI + 0.04088, y: 0.66323, z: -0.01487 },
+    position: { x: -3.627, y: 1.859, z: 2.420 },
+    scale: { x: 0.19, y: 0.19, z: 0.19 },
+    splatScale: 1.0,
+    eyeHeight: 1.60,
+    cameraPos: { x: 0.0, y: 1.60, z: 0.5 },
+    cameraLook: { x: -3.31, y: 1.40, z: -0.94 },
+    splatAlphaRemovalThreshold: 2
+  },
+  room1: {
+    id: 'room1',
+    name: 'Master Bedroom',
+    path: '/room1.splat',
+    fallbackPath: '/room1.ksplat',
+    size: '850k Splats',
+    splatCount: '850,000 Splats',
+    fidelity: 'Photorealistic 3DGS (Raw Uncompressed)',
+    rotation: { x: 2.5325, y: 0.1277, z: 0.0402 },
+    position: { x: -0.3810, y: 3.3140, z: 0.5710 },
+    scale: { x: 1.0, y: 1.0, z: 1.0 },
+    splatScale: 1.0,
+    eyeHeight: 1.60,
+    cameraPos: { x: -0.6, y: 1.60, z: 1.4 },
+    cameraLook: { x: 0.1, y: 1.30, z: -0.6 },
+    splatAlphaRemovalThreshold: 2
+  },
+  room2: {
+    id: 'room2',
+    name: 'Guest Bedroom',
+    path: '/room2.splat',
+    fallbackPath: '/room2.ksplat',
+    size: '850k Splats',
+    splatCount: '850,000 Splats',
+    fidelity: 'Photorealistic 3DGS (Raw Uncompressed)',
+    rotation: { x: 2.7805, y: 0.0271, z: 0.0049 },
+    position: { x: -0.8690, y: 4.0210, z: -0.6940 },
+    scale: { x: 1.0, y: 1.0, z: 1.0 },
+    splatScale: 1.0,
+    eyeHeight: 1.60,
+    cameraPos: { x: 0.0, y: 1.60, z: -1.6 },
+    cameraLook: { x: 0.0, y: 1.25, z: 2.0 },
+    splatAlphaRemovalThreshold: 2
+  },
+  kitchen: {
+    id: 'kitchen',
+    name: 'Modular Kitchen',
+    path: '/kitchen.splat',
+    fallbackPath: '/kitchen.ksplat',
+    size: '850k Splats',
+    splatCount: '850,000 Splats',
+    fidelity: 'Photorealistic 3DGS (Raw Uncompressed)',
+    rotation: { x: 2.5600, y: 0.0, z: 0.0 },
+    position: { x: 0.0, y: 3.5000, z: 0.0 },
+    scale: { x: 1.0, y: 1.0, z: 1.0 },
+    splatScale: 1.0,
+    eyeHeight: 1.60,
+    cameraPos: { x: 0.0, y: 1.60, z: 1.5 },
+    cameraLook: { x: 0.0, y: 1.20, z: -2.0 },
+    splatAlphaRemovalThreshold: 2
   }
 };
+
+ENV_CONFIGS['nailshop'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['milano_nail_shop'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['milano.ply'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['/milano.ply'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['milano.ksplat'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['/milano.ksplat'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['Milano, Little Nail Shop-compressed-50pct.ksplat'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['/Milano, Little Nail Shop-compressed-50pct.ksplat'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['c:\\Users\\LENOVO\\Downloads\\Milano, Little Nail Shop-compressed-50pct.ply'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['c:/Users/LENOVO/Downloads/Milano, Little Nail Shop-compressed-50pct.ply'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['Milano, Little Nail Shop-compressed-50pct.ply'] = ENV_CONFIGS.milano;
+ENV_CONFIGS['/Milano, Little Nail Shop-compressed-50pct.ply'] = ENV_CONFIGS.milano;
 
 // ==========================================
 // 📍 ENVIRONMENT-SPECIFIC 3D WAYPOINTS (POIS)
@@ -606,6 +900,226 @@ const ENV_POIS = {
       color: 0xf59e0b,
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>'
     }
+  ],
+  apartment: [
+    {
+      id: 'apt_hall',
+      title: 'Central Living Hall',
+      badge: 'HALL',
+      desc: 'Central open-plan living and dining hall anchoring all bedrooms, kitchen, and washroom entrances.',
+      pos: new THREE.Vector3(0.0, 0.8, 0.5),
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'
+    },
+    {
+      id: 'apt_room1',
+      title: 'Master Bedroom',
+      badge: 'BEDROOM',
+      desc: 'Spacious master bedroom with double bed, dressing wardrobe, and natural window lighting.',
+      pos: new THREE.Vector3(-3.3, 0.8, -0.9),
+      color: 0x3b82f6,
+      portalTarget: 'room1',
+      portalLabel: 'Enter Master Bedroom',
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
+    },
+    {
+      id: 'apt_room2',
+      title: 'Guest Bedroom',
+      badge: 'BEDROOM',
+      desc: 'Comfortable guest bedroom suite situated between Master Bedroom and Modular Kitchen.',
+      pos: new THREE.Vector3(-0.4, 0.8, -0.9),
+      color: 0x10b981,
+      portalTarget: 'room2',
+      portalLabel: 'Enter Guest Bedroom',
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
+    },
+    {
+      id: 'apt_kitchen',
+      title: 'Modular Kitchen',
+      badge: 'KITCHEN',
+      desc: 'Modern modular kitchen with induction hob, granite prep counter, and storage cabinets.',
+      pos: new THREE.Vector3(3.3, 0.8, -0.9),
+      color: 0xef4444,
+      portalTarget: 'kitchen',
+      portalLabel: 'Enter Modular Kitchen',
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>'
+    },
+    {
+      id: 'apt_dining',
+      title: 'Dining Area',
+      badge: 'DINING',
+      desc: 'Solid wood dining and work table suite with multi-person seating.',
+      pos: new THREE.Vector3(0.0, 0.8, 2.8),
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>'
+    },
+    {
+      id: 'apt_washroom',
+      title: 'Toilet & Washroom',
+      badge: 'WASHROOM',
+      desc: 'Full-service modern toilet, washroom and shower area with ceramic vanity fixtures.',
+      pos: new THREE.Vector3(-2.5, 0.8, 2.0),
+      color: 0x06b6d4,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-1-.5C4.67 3 4 3.67 4 4.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4.5c0-.83-.67-1.5-1.5-1.5-.39 0-.77.16-1.04.43L15 6"></path></svg>'
+    }
+  ],
+  room1: [
+    {
+      id: 'room1_bed',
+      title: 'Master King Bed',
+      badge: 'BEDROOM',
+      desc: 'King size bed setup with ambient bedside lighting and plush headboard.',
+      pos: new THREE.Vector3(0.0, 0.8, -0.5),
+      color: 0x3b82f6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
+    },
+    {
+      id: 'room1_wardrobe',
+      title: 'Dressing Wardrobe',
+      badge: 'STORAGE',
+      desc: 'Spacious full-height wardrobe storage with integrated dressing mirror.',
+      pos: new THREE.Vector3(1.2, 0.8, 0.8),
+      color: 0x8b5cf6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>'
+    },
+    {
+      id: 'room1_window',
+      title: 'Master Window Bay',
+      badge: 'VIEW',
+      desc: 'Natural sunlight window opening with expansive outside views and fresh ventilation.',
+      pos: new THREE.Vector3(-1.2, 0.8, -1.0),
+      color: 0x10b981,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>'
+    },
+    {
+      id: 'room1_exit',
+      title: 'Exit to Living Hall',
+      badge: 'PORTAL',
+      desc: 'Walk through door to return to the executive apartment living hall.',
+      pos: new THREE.Vector3(0.0, 0.8, 2.3),
+      color: 0xec4899,
+      portalTarget: 'apartment',
+      portalLabel: 'Return to Living Hall',
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>'
+    }
+  ],
+  room2: [
+    {
+      id: 'room2_bed',
+      title: 'Guest Twin Bed',
+      badge: 'BEDROOM',
+      desc: 'Comfortable guest twin bed configuration with soft bedside reading lighting.',
+      pos: new THREE.Vector3(0.0, 0.8, -0.5),
+      color: 0x10b981,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
+    },
+    {
+      id: 'room2_desk',
+      title: 'Study & Work Console',
+      badge: 'STUDY',
+      desc: 'Ergonomic study desk with dedicated task lamp and charging hub.',
+      pos: new THREE.Vector3(1.0, 0.8, 0.5),
+      color: 0x06b6d4,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>'
+    },
+    {
+      id: 'room2_storage',
+      title: 'Luggage & Utility Unit',
+      badge: 'STORAGE',
+      desc: 'Dedicated storage rack for visitor luggage, wardrobe accessories, and gear.',
+      pos: new THREE.Vector3(-1.0, 0.8, 0.8),
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>'
+    },
+    {
+      id: 'room2_exit',
+      title: 'Exit to Living Hall',
+      badge: 'PORTAL',
+      desc: 'Walk through door to return to the executive apartment living hall.',
+      pos: new THREE.Vector3(0.0, 0.8, 2.3),
+      color: 0xec4899,
+      portalTarget: 'apartment',
+      portalLabel: 'Return to Living Hall',
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>'
+    }
+  ],
+  kitchen: [
+    {
+      id: 'kitchen_exit',
+      title: 'Exit to Living Hall',
+      badge: 'PORTAL',
+      desc: 'Walk through door to return to the executive apartment living hall.',
+      pos: new THREE.Vector3(0.0, 0.8, 1.8),
+      color: 0xec4899,
+      portalTarget: 'apartment',
+      portalLabel: 'Return to Living Hall',
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>'
+    },
+    {
+      id: 'kitchen_counter',
+      title: 'Modular Prep Counter',
+      badge: 'KITCHEN',
+      desc: 'Granite preparation counter with induction hob and overhead cabinetry.',
+      pos: new THREE.Vector3(0.0, 0.8, -0.6),
+      color: 0xef4444,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>'
+    }
+  ],
+  milano: [
+    {
+      id: 'milano_reception',
+      title: 'Front Reception & Check-in',
+      badge: 'RECEPTION',
+      desc: 'Welcoming front reception and client consultation counter with digital appointment booking kiosk.',
+      pos: new THREE.Vector3(-2.8, 0.8, 0.8),
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'
+    },
+    {
+      id: 'milano_manicure_west',
+      title: 'Manicure Station Alpha',
+      badge: 'MANICURE',
+      desc: 'Precision manicure workstation equipped with dual UV-LED curing lamps, polish carousels, and ergonomic seating.',
+      pos: new THREE.Vector3(-1.8, 0.8, -0.5),
+      color: 0x3b82f6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>'
+    },
+    {
+      id: 'milano_pedicure_east',
+      title: 'Pedicure Spa Lounge',
+      badge: 'PEDICURE',
+      desc: 'Dedicated pedicure spa alcove featuring hydrotherapy foot basins, heated massage recliners, and sanitation stations.',
+      pos: new THREE.Vector3(2.2, 0.8, -0.2),
+      color: 0x10b981,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="4 6 12 2 20 6"></polyline></svg>'
+    },
+    {
+      id: 'milano_nail_art_station',
+      title: 'Nail Art & Gel Design Bar',
+      badge: 'NAIL ART',
+      desc: 'Specialized intricate nail art, gel painting, and airbrushing counter for custom couture nail design patterns.',
+      pos: new THREE.Vector3(0.0, 0.8, 1.0),
+      color: 0x06b6d4,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m4.93 4.93 4.24 4.24"></path><path d="m14.83 9.17 4.24-4.24"></path><path d="m14.83 14.83 4.24 4.24"></path><path d="m9.17 14.83-4.24 4.24"></path></svg>'
+    },
+    {
+      id: 'milano_supply_display',
+      title: 'Italian Lacquer & Polish Showcase',
+      badge: 'PRODUCTS',
+      desc: 'Illuminated retail wall display showcasing designer Italian nail varnishes, organic cuticle serums, and hand treatments.',
+      pos: new THREE.Vector3(2.8, 0.8, 0.8),
+      color: 0x8b5cf6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"></path><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"></path><path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h4v-4h-4z"></path></svg>'
+    },
+    {
+      id: 'milano_lounge',
+      title: 'Client Waiting Lounge',
+      badge: 'LOUNGE',
+      desc: 'Comfortable waiting area offering refreshments and fashion nail lookbooks for visiting clients.',
+      pos: new THREE.Vector3(-0.5, 0.8, -0.8),
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"></path><path d="M2 15h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>'
+    }
   ]
 };
 
@@ -619,79 +1133,79 @@ const poiClickableMeshes = [];
 // ==========================================
 function createGoogleMapsPinTexture(title, badge, icon = '📍', pinColor = '#EA4335') {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 340;
+  canvas.width = 768;
+  canvas.height = 512;
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, canvas.width, canvas.height);
 
   // 1. Floating Label Capsule Badge (Top)
-  c.font = '700 20px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+  c.font = '700 26px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
   const labelText = title;
   const textWidth = c.measureText(labelText).width;
-  const badgeWidth = Math.max(220, textWidth + 40);
-  const badgeHeight = 54;
-  const badgeX = (512 - badgeWidth) / 2;
+  const badgeWidth = Math.max(260, textWidth + 50);
+  const badgeHeight = 74;
+  const badgeX = (768 - badgeWidth) / 2;
   const badgeY = 16;
 
-  // Badge Drop Shadow
-  c.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  c.shadowBlur = 14;
-  c.shadowOffsetY = 4;
+  // Badge Drop Shadow for supreme contrast against any splat background
+  c.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  c.shadowBlur = 18;
+  c.shadowOffsetY = 5;
 
-  // Badge Capsule Fill (Dark Obsidian with vibrant border)
-  c.fillStyle = 'rgba(12, 16, 26, 0.95)';
+  // Badge Capsule Fill (Deep Dark Obsidian with vibrant glow border)
+  c.fillStyle = 'rgba(10, 14, 24, 0.96)';
   c.beginPath();
-  c.roundRect(badgeX, badgeY, badgeWidth, badgeHeight, 27);
+  c.roundRect(badgeX, badgeY, badgeWidth, badgeHeight, 37);
   c.fill();
 
   c.shadowColor = 'transparent';
   c.strokeStyle = pinColor;
-  c.lineWidth = 3;
+  c.lineWidth = 4;
   c.beginPath();
-  c.roundRect(badgeX, badgeY, badgeWidth, badgeHeight, 27);
+  c.roundRect(badgeX, badgeY, badgeWidth, badgeHeight, 37);
   c.stroke();
 
   // Category Sub-label
   c.fillStyle = '#FBBC04';
-  c.font = '800 10px "JetBrains Mono", monospace';
+  c.font = '800 13px "JetBrains Mono", monospace';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(badge.toUpperCase(), 256, badgeY + 17);
+  c.fillText(badge.toUpperCase(), 384, badgeY + 23);
 
   // Main Place Title Text
   c.fillStyle = '#FFFFFF';
-  c.font = '700 18px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
-  c.fillText(labelText, 256, badgeY + 37);
+  c.font = '700 24px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+  c.fillText(labelText, 384, badgeY + 50);
 
   // Stem connecting badge to pin
   c.strokeStyle = pinColor;
-  c.lineWidth = 2.5;
+  c.lineWidth = 3.5;
   c.beginPath();
-  c.moveTo(256, badgeY + badgeHeight);
-  c.lineTo(256, 126);
+  c.moveTo(384, badgeY + badgeHeight);
+  c.lineTo(384, 165);
   c.stroke();
 
   // 2. Iconic Google Maps Teardrop Marker
-  // Pin Dome Center: (256, 175), Radius = 44
-  // Needle Tip: (256, 295)
-  const cx = 256;
-  const cy = 175;
-  const r = 44;
-  const tipY = 295;
+  // Pin Dome Center: (384, 230), Radius = 62
+  // Needle Tip: (384, 430)
+  const cx = 384;
+  const cy = 230;
+  const r = 62;
+  const tipY = 430;
 
   // Pin Drop Shadow
-  c.shadowColor = 'rgba(0, 0, 0, 0.65)';
-  c.shadowBlur = 18;
+  c.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  c.shadowBlur = 20;
   c.shadowOffsetY = 6;
 
   c.beginPath();
   c.moveTo(cx, tipY);
   // Curve up along left flank
-  c.bezierCurveTo(cx - r * 0.95, cy + r * 1.1, cx - r, cy + r * 0.5, cx - r, cy);
+  c.bezierCurveTo(cx - r * 0.95, cy + r * 1.15, cx - r, cy + r * 0.5, cx - r, cy);
   // Arc over top circular dome
   c.arc(cx, cy, r, Math.PI, 0, false);
   // Curve down along right flank to tip
-  c.bezierCurveTo(cx + r, cy + r * 0.5, cx + r * 0.95, cy + r * 1.1, cx, tipY);
+  c.bezierCurveTo(cx + r, cy + r * 0.5, cx + r * 0.95, cy + r * 1.15, cx, tipY);
   c.closePath();
 
   // Vibrant Gradient Fill
@@ -704,17 +1218,17 @@ function createGoogleMapsPinTexture(title, badge, icon = '📍', pinColor = '#EA
   // Crisp White Outer Outline
   c.shadowColor = 'transparent';
   c.strokeStyle = '#FFFFFF';
-  c.lineWidth = 4.5;
+  c.lineWidth = 6;
   c.stroke();
 
-  // 3. Iconic Center Circular Aperture (White ring with inner dark dot)
+  // 3. Iconic Center Circular Aperture (White ring with inner colored dot)
   c.beginPath();
-  c.arc(cx, cy, 18, 0, Math.PI * 2);
+  c.arc(cx, cy, 26, 0, Math.PI * 2);
   c.fillStyle = '#FFFFFF';
   c.fill();
 
   c.beginPath();
-  c.arc(cx, cy, 9, 0, Math.PI * 2);
+  c.arc(cx, cy, 13, 0, Math.PI * 2);
   c.fillStyle = pinColor;
   c.fill();
 
@@ -737,62 +1251,72 @@ function rebuildPois(envKey) {
   poiGroups.length = 0;
   poiClickableMeshes.length = 0;
 
-  const activePois = ENV_POIS[envKey] || ENV_POIS.studio;
+  const activePois = ENV_POIS[envKey] || ENV_POIS.milano;
 
   activePois.forEach((poi, index) => {
     const group = new THREE.Group();
-    group.position.copy(poi.pos);
+    const poiElevation = Math.max(0.85, poi.pos.y || 0.85);
+    group.position.set(poi.pos.x, poiElevation + currentFloorElevation, poi.pos.z);
 
-    // 1. Google Maps Billboard Canvas Sprite
+    // 1. Google Maps Billboard Canvas Sprite (High-Resolution & Calibrated Proportion)
     const pinCanvas = createGoogleMapsPinTexture(poi.title, poi.badge, poi.icon, `#${poi.color.toString(16).padStart(6, '0')}`);
     const texture = new THREE.CanvasTexture(pinCanvas);
     texture.minFilter = THREE.LinearFilter;
     const spriteMat = new THREE.SpriteMaterial({
       map: texture,
       transparent: true,
-      depthTest: false
+      depthTest: false,
+      depthWrite: false
     });
     const pinSprite = new THREE.Sprite(spriteMat);
-    pinSprite.scale.set(1.65, 1.1, 1);
-    // Anchor pin needle tip exactly at (0.5, 0.132) corresponding to (256, 295) of 340 height
-    pinSprite.center.set(0.5, 0.132);
+    // Proportion calibrated to fit human indoor FOV: 1.6m width, 1.07m height
+    pinSprite.scale.set(1.6, 1.07, 1.0);
+    // Anchor pin needle tip exactly at (0.5, 0.160) corresponding to (384, 430) of 512 height
+    pinSprite.center.set(0.5, 0.160);
     pinSprite.position.y = 0.05;
+    pinSprite.renderOrder = 9999;
     group.add(pinSprite);
 
     // 2. Invisible 3D Click Hitbox (Ensures clicking anywhere on the pin selects it)
-    const hitGeo = new THREE.CylinderGeometry(0.5, 0.5, 1.4, 8);
+    const hitGeo = new THREE.CylinderGeometry(0.6, 0.6, 1.6, 8);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     const hitMesh = new THREE.Mesh(hitGeo, hitMat);
-    hitMesh.position.y = 0.6;
+    hitMesh.position.y = 0.7;
     hitMesh.userData = { poiId: poi.id };
     group.add(hitMesh);
     poiClickableMeshes.push(hitMesh);
 
-    // 3. Vertical Light Beacon Guideline to Floor
-    const beamGeo = new THREE.CylinderGeometry(0.015, 0.015, poi.pos.y, 8);
+    // 3. Vertical Light Beacon Guideline to Floor (X-Ray depthTest: false)
+    const beamGeo = new THREE.CylinderGeometry(0.018, 0.018, poiElevation, 8);
     const beamMat = new THREE.MeshBasicMaterial({
       color: poi.color,
       transparent: true,
-      opacity: 0.65
+      opacity: 0.80,
+      depthTest: false,
+      depthWrite: false
     });
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = -poi.pos.y / 2;
+    beam.position.y = -poiElevation / 2;
+    beam.renderOrder = 9996;
     group.add(beam);
 
-    // 4. Pulsing Google Maps Floor Target Halo
-    const ringGeo = new THREE.RingGeometry(0.22, 0.42, 32);
+    // 4. Pulsing Google Maps Floor Target Halo (X-Ray depthTest: false)
+    const ringGeo = new THREE.RingGeometry(0.28, 0.52, 32);
     const ringMat = new THREE.MeshBasicMaterial({
       color: poi.color,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.90,
+      depthTest: false,
+      depthWrite: false
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -poi.pos.y + 0.02;
+    ring.position.y = -poiElevation + 0.02;
+    ring.renderOrder = 9995;
     group.add(ring);
 
-    group.userData = { poi, ring, sprite: pinSprite, baseY: 0.05, index };
+    group.userData = { poi, ring, beam, sprite: pinSprite, poiElevation, baseY: 0.05, index };
     // Visible by default
     group.visible = pinsVisible;
     scene.add(group);
@@ -811,7 +1335,7 @@ function hexToRgbString(num) {
 function updateDockWaypoints(envKey) {
   const waypointList = document.querySelector('.waypoint-list');
   if (!waypointList) return;
-  const activePois = ENV_POIS[envKey] || ENV_POIS.studio;
+  const activePois = ENV_POIS[envKey] || ENV_POIS.milano;
 
   waypointList.innerHTML = activePois.map((poi) => {
     const rgb = hexToRgbString(poi.color);
@@ -844,7 +1368,7 @@ function updateDockWaypoints(envKey) {
     card.addEventListener('dblclick', (e) => {
       e.stopPropagation();
       const poiId = card.getAttribute('data-poi');
-      const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+      const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
       const poi = activePois.find((p) => p.id === poiId);
       if (poi) flyToPoi(poi, 1.8);
     });
@@ -883,9 +1407,27 @@ function showSceneLoader(envKey) {
   sceneLoader.style.display = 'flex';
   sceneLoader.style.opacity = '1';
 
-  if (loaderTitle) loaderTitle.textContent = envKey === 'studio' ? 'STREAMING ULTRA-HD SPATIAL TWIN' : 'STREAMING SPATIAL COURTYARD TWIN';
-  if (loaderSub) loaderSub.textContent = envKey === 'studio' ? 'Decompressing 1,130,000+ photorealistic Gaussians & allocating WebGL VRAM...' : 'Decompressing 3,135,000+ outdoor Gaussian splats & volumetric foliage...';
-  if (loaderBadge) loaderBadge.textContent = envKey === 'studio' ? '1.13M SPLATS BUFFER' : '3.14M SPLATS BUFFER';
+  if (loaderTitle) {
+    if (envKey === 'milano' || envKey === 'nailshop') loaderTitle.textContent = 'STREAMING MILANO NAIL SHOP TWIN';
+    else if (envKey === 'studio') loaderTitle.textContent = 'STREAMING ULTRA-HD SPATIAL TWIN';
+    else if (envKey === 'atrium') loaderTitle.textContent = 'STREAMING COMMERCIAL ATRIUM TWIN';
+    else if (envKey === 'garden') loaderTitle.textContent = 'STREAMING SPATIAL COURTYARD TWIN';
+    else if (envKey === 'apartment') loaderTitle.textContent = 'STREAMING EXECUTIVE APARTMENT TWIN';
+    else if (envKey === 'room1') loaderTitle.textContent = 'STREAMING ROOM 1: MASTER BEDROOM';
+    else if (envKey === 'room2') loaderTitle.textContent = 'STREAMING ROOM 2: GUEST BEDROOM';
+  }
+  if (loaderSub) {
+    if (envKey === 'milano' || envKey === 'nailshop') loaderSub.textContent = 'Decompressing 2,477,578 photorealistic Gaussians & allocating WebGL VRAM...';
+    else if (envKey === 'studio') loaderSub.textContent = 'Decompressing 1,130,000+ photorealistic Gaussians & allocating WebGL VRAM...';
+    else if (envKey === 'atrium') loaderSub.textContent = 'Decompressing 1,734,000+ commercial concourse Gaussians & spatial zones...';
+    else if (envKey === 'garden') loaderSub.textContent = 'Decompressing 3,135,000+ outdoor Gaussian splats & volumetric foliage...';
+    else if (envKey === 'apartment') loaderSub.textContent = 'Decompressing 1,834,497 photorealistic apartment Gaussians & spatial rooms...';
+    else if (envKey === 'room1') loaderSub.textContent = 'Decompressing 850,000 Master Bedroom Gaussians & spatial fixtures...';
+    else if (envKey === 'room2') loaderSub.textContent = 'Decompressing 850,000 Guest Bedroom Gaussians & spatial fixtures...';
+  }
+  if (loaderBadge) {
+    loaderBadge.textContent = `${config.size} BUFFER`;
+  }
   if (loaderChipSize) loaderChipSize.textContent = config.size;
   if (loaderChipSplats) loaderChipSplats.textContent = config.splatCount;
 
@@ -941,14 +1483,25 @@ function applySplatScale(scale) {
 function loadEnvironment(envKey, isInitial = false) {
   const config = ENV_CONFIGS[envKey];
   if (!config) return;
+  const canonicalEnv = config.id || (
+    (typeof envKey === 'string' && (envKey.toLowerCase().includes('milano') || envKey.toLowerCase().includes('nail')))
+      ? 'milano'
+      : envKey
+  );
   if (typeof clearNavigation === 'function') {
     clearNavigation();
   }
-  currentEnv = envKey;
+  currentEnv = canonicalEnv;
+  if (typeof blueprintModal !== 'undefined' && blueprintModal) {
+    blueprintModal.currentEnv = canonicalEnv;
+  }
+  if (typeof syncNavigationToFloorElevation === 'function') {
+    syncNavigationToFloorElevation(0.0);
+  }
 
   // Trigger high-tech loading screen
   if (!isInitial) {
-    showSceneLoader(envKey);
+    showSceneLoader(canonicalEnv);
   }
 
   // Remove previous splat viewer if present
@@ -963,10 +1516,13 @@ function loadEnvironment(envKey, isInitial = false) {
     hologramGroup.visible = true;
   }
 
-  // Create fresh DropInViewer
+  // Create fresh DropInViewer with maximum GPU fidelity & antialiasing
   splatViewer = new GaussianSplats3D.DropInViewer({
     gpuAcceleratedSort: false,
-    sharedMemoryForWorkers: false
+    sharedMemoryForWorkers: false,
+    antialiased: true,
+    halfPrecisionCovariancesOnGPU: false,
+    kernel2DSize: 0.25
   });
 
   splatViewer.rotation.set(config.rotation.x, config.rotation.y, config.rotation.z);
@@ -1010,20 +1566,30 @@ function loadEnvironment(envKey, isInitial = false) {
     }
   }, 250);
 
-  splatViewer.addSplatScene(config.path, {
-    splatAlphaRemovalThreshold: 1,
-    showLoadingUI: false,
-    onProgress: (percent, percentText) => {
-      if (typeof percent === 'number' && !isNaN(percent) && percent > currentProgress) {
-        currentProgress = percent;
-        const p = Math.min(95, Math.round(percent));
-        if (heroFill) heroFill.style.width = `${p}%`;
-        if (heroPct) heroPct.textContent = `${p}%`;
-        if (btnEnter && !hasEnteredTwin && btnEnter.disabled && btnEnterText) {
-          btnEnterText.textContent = `STREAMING DIGITAL TWIN (${p}%)...`;
+  const sceneLoad = (scenePath) => {
+    return splatViewer.addSplatScene(scenePath, {
+      splatAlphaRemovalThreshold: config.splatAlphaRemovalThreshold !== undefined ? config.splatAlphaRemovalThreshold : 15,
+      showLoadingUI: false,
+      onProgress: (percent, percentText) => {
+        if (typeof percent === 'number' && !isNaN(percent) && percent > currentProgress) {
+          currentProgress = percent;
+          const p = Math.min(95, Math.round(percent));
+          if (heroFill) heroFill.style.width = `${p}%`;
+          if (heroPct) heroPct.textContent = `${p}%`;
+          if (btnEnter && !hasEnteredTwin && btnEnter.disabled && btnEnterText) {
+            btnEnterText.textContent = `STREAMING DIGITAL TWIN (${p}%)...`;
+          }
         }
       }
+    });
+  };
+
+  sceneLoad(config.path).catch((err) => {
+    if (config.fallbackPath) {
+      console.warn(`Initial scene load failed for ${config.path}, falling back to ${config.fallbackPath}:`, err);
+      return sceneLoad(config.fallbackPath);
     }
+    throw err;
   }).then(() => {
     if (streamInterval) {
       clearInterval(streamInterval);
@@ -1069,55 +1635,108 @@ function loadEnvironment(envKey, isInitial = false) {
   }
 
   // Update Environment Button States
-  const btnGarden = document.getElementById('btn-env-garden') || document.getElementById('btn-env-mobile');
-  const btnStudio = document.getElementById('btn-env-studio');
-  const btnAtrium = document.getElementById('btn-env-atrium');
-  if (btnGarden) btnGarden.classList.toggle('active', envKey === 'garden');
-  if (btnStudio) btnStudio.classList.toggle('active', envKey === 'studio');
-  if (btnAtrium) btnAtrium.classList.toggle('active', envKey === 'atrium');
+  const btnMilano = document.getElementById('btn-env-milano');
+  const btnApartment = document.getElementById('btn-env-apartment');
+  const btnRoom1 = document.getElementById('btn-env-room1');
+  const btnRoom2 = document.getElementById('btn-env-room2');
+  const btnKitchen = document.getElementById('btn-env-kitchen');
+  if (btnMilano) btnMilano.classList.toggle('active', canonicalEnv === 'milano');
+  if (btnApartment) btnApartment.classList.toggle('active', canonicalEnv === 'apartment');
+  if (btnRoom1) btnRoom1.classList.toggle('active', canonicalEnv === 'room1');
+  if (btnRoom2) btnRoom2.classList.toggle('active', canonicalEnv === 'room2');
+  if (btnKitchen) btnKitchen.classList.toggle('active', canonicalEnv === 'kitchen');
 
   // Reposition camera & level horizon
   camera.position.set(config.cameraPos.x, config.cameraPos.y, config.cameraPos.z);
-  camera.rotation.set(0, 0, 0);
+  if (config.cameraLook) {
+    camera.lookAt(config.cameraLook.x, config.cameraLook.y, config.cameraLook.z);
+  } else {
+    camera.rotation.set(0, 0, 0);
+  }
+
+  // Synchronize Physical Voxel & Mesh Colliders per AirVis Architecture
+  if (activeCollisionMesh) {
+    scene.remove(activeCollisionMesh);
+    activeCollisionMesh.traverse(child => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    activeCollisionMesh = null;
+  }
+  activeCollisionMesh = createEnvironmentCollisionMesh(canonicalEnv);
+  scene.add(activeCollisionMesh);
+
+  if (collisionBtnText) {
+    collisionBtnText.textContent = collisionEnabled ? 'Collision: ON' : 'Collision: OFF';
+  }
 
   // Synchronize POIs to active environment
   if (typeof rebuildPois === 'function') {
-    rebuildPois(envKey);
+    rebuildPois(canonicalEnv);
   }
   if (typeof updateDockWaypoints === 'function') {
-    updateDockWaypoints(envKey);
+    updateDockWaypoints(canonicalEnv);
   }
 }
 
 
 // Environment Switcher Buttons
-const btnEnvGarden = document.getElementById('btn-env-garden') || document.getElementById('btn-env-mobile');
-const btnEnvStudio = document.getElementById('btn-env-studio');
-const btnEnvAtrium = document.getElementById('btn-env-atrium');
+const btnEnvMilano = document.getElementById('btn-env-milano');
+const btnEnvApartment = document.getElementById('btn-env-apartment');
+const btnEnvRoom1 = document.getElementById('btn-env-room1');
+const btnEnvRoom2 = document.getElementById('btn-env-room2');
+const btnEnvKitchen = document.getElementById('btn-env-kitchen');
 
-if (btnEnvGarden) {
-  btnEnvGarden.addEventListener('click', (e) => {
+if (btnEnvMilano) {
+  btnEnvMilano.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (currentEnv !== 'garden') loadEnvironment('garden');
+    if (currentEnv !== 'milano') loadEnvironment('milano');
   });
 }
 
-if (btnEnvStudio) {
-  btnEnvStudio.addEventListener('click', (e) => {
+if (btnEnvApartment) {
+  btnEnvApartment.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (currentEnv !== 'studio') loadEnvironment('studio');
+    if (currentEnv !== 'apartment') loadEnvironment('apartment');
   });
 }
 
-if (btnEnvAtrium) {
-  btnEnvAtrium.addEventListener('click', (e) => {
+if (btnEnvRoom1) {
+  btnEnvRoom1.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (currentEnv !== 'atrium') loadEnvironment('atrium');
+    if (currentEnv !== 'room1') loadEnvironment('room1');
   });
 }
 
-// Initial Environment Load (Starts with Ultra-HD Studio by default)
-loadEnvironment('studio', true);
+if (btnEnvRoom2) {
+  btnEnvRoom2.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (currentEnv !== 'room2') loadEnvironment('room2');
+  });
+}
+
+if (btnEnvKitchen) {
+  btnEnvKitchen.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (currentEnv !== 'kitchen') loadEnvironment('kitchen');
+  });
+}
+
+// Initial Environment Load (Starts with Milano Nail Shop twin by default, supports URL query param override)
+const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const envParam = urlParams ? (urlParams.get('env') || urlParams.get('scene') || urlParams.get('model')) : null;
+let initialEnv = 'milano';
+if (envParam) {
+  if (ENV_CONFIGS[envParam]) {
+    initialEnv = envParam;
+  } else {
+    const norm = envParam.toLowerCase().replace(/\\/g, '/');
+    if (norm.includes('milano') || norm.includes('nail')) {
+      initialEnv = 'milano';
+    }
+  }
+}
+loadEnvironment(initialEnv, true);
 
 
 // ==========================================
@@ -1150,6 +1769,56 @@ if (btnDensity1) btnDensity1.addEventListener('click', (e) => { e.stopPropagatio
 if (btnDensity15) btnDensity15.addEventListener('click', (e) => { e.stopPropagation(); applySplatScale(1.5); updateDensityButtons(1.5); });
 if (btnDensity2) btnDensity2.addEventListener('click', (e) => { e.stopPropagation(); applySplatScale(2.0); updateDensityButtons(2.0); });
 
+// Floor & Spatial Alignment Synchronizer
+function syncNavigationToFloorElevation(floorY) {
+  currentFloorElevation = floorY;
+
+  // 1. Re-elevate active ground ribbon and laser core
+  if (navPathLine) {
+    navPathLine.position.y = floorY;
+  }
+
+  // 2. Re-elevate walking arrow
+  if (navWalkingArrow) {
+    if (navWalkingArrow.userData) navWalkingArrow.userData.floorY = floorY;
+    navWalkingArrow.position.y = floorY + 0.06;
+  }
+
+  // 3. Re-elevate target ring
+  if (targetPulsingRing) {
+    targetPulsingRing.position.y = floorY + 0.046;
+  }
+
+  // 4. Re-elevate POI markers and adjust their vertical guideline beams
+  poiGroups.forEach((g) => {
+    const poi = g.userData?.poi;
+    if (!poi) return;
+    const baseElevation = g.userData?.poiElevation || poi.pos.y || 1.35;
+    g.position.y = baseElevation + floorY;
+
+    const ring = g.userData?.ring;
+    if (ring) {
+      ring.position.y = -baseElevation + 0.02;
+    }
+    const beam = g.userData?.beam;
+    if (beam) {
+      const beamHeight = Math.max(0.2, baseElevation);
+      beam.scale.set(1, beamHeight / baseElevation, 1);
+      beam.position.y = -beamHeight / 2;
+    }
+  });
+}
+
+function adjustRoomElevation(deltaY) {
+  if (splatViewer) {
+    splatViewer.position.y += deltaY;
+    const config = ENV_CONFIGS[currentEnv];
+    const baseY = config?.position?.y || 0.0;
+    const floorOffset = splatViewer.position.y - baseY;
+    syncNavigationToFloorElevation(floorOffset);
+  }
+}
+
 // Calibration Rotation, Height & Scale Buttons
 const btnRotX = document.getElementById('btn-rot-x');
 const btnRotY = document.getElementById('btn-rot-y');
@@ -1162,8 +1831,8 @@ const btnSmaller = document.getElementById('btn-smaller');
 if (btnRotX) btnRotX.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.rotation.x += Math.PI / 2; });
 if (btnRotY) btnRotY.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.rotation.y += Math.PI / 2; });
 if (btnRotZ) btnRotZ.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.rotation.z += Math.PI / 2; });
-if (btnUp) btnUp.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.position.y += 0.3; });
-if (btnDown) btnDown.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.position.y -= 0.3; });
+if (btnUp) btnUp.addEventListener('click', (e) => { e.stopPropagation(); adjustRoomElevation(0.3); });
+if (btnDown) btnDown.addEventListener('click', (e) => { e.stopPropagation(); adjustRoomElevation(-0.3); });
 if (btnBigger) btnBigger.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.scale.multiplyScalar(1.2); });
 if (btnSmaller) btnSmaller.addEventListener('click', (e) => { e.stopPropagation(); if (splatViewer) splatViewer.scale.multiplyScalar(0.8); });
 
@@ -1177,6 +1846,7 @@ if (btnCalibReset) {
       splatViewer.scale.set(config.scale.x, config.scale.y, config.scale.z);
       applySplatScale(config.splatScale);
       updateDensityButtons(config.splatScale);
+      syncNavigationToFloorElevation(0.0);
     }
   });
 }
@@ -1184,7 +1854,7 @@ if (btnCalibReset) {
 // ==========================================
 // 6. 📍 WAYPOINT DOCK & 3D PIN CONTROLS
 // ==========================================
-const btnTogglePins = document.getElementById('btn-toggle-pins');
+// btnTogglePins declared at top
 if (btnTogglePins) {
   btnTogglePins.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1204,451 +1874,246 @@ if (btnTogglePins) {
 }
 
 // ==========================================
-// 7. 🧭 ADVANCED A* INDOOR WAYFINDING & OBSTACLES
+// 7. 🛡️ PROXIMITY HIGHLIGHTS & DEVELOPER DIAGNOSTICS
 // ==========================================
-const ENV_OBSTACLES = {
-  studio: [
-    // Main central wooden workstation desk / table
-    { name: 'Central Desk', minX: -1.2, maxX: 0.8, minZ: -0.7, maxZ: 0.7 },
-    // Back bookshelf & storage cabinet unit
-    { name: 'Bookshelf Unit', minX: -2.8, maxX: -1.8, minZ: -2.6, maxZ: -1.0 },
-    // Corner lounge chair & coffee table
-    { name: 'Lounge Zone', minX: 0.7, maxX: 2.0, minZ: 1.2, maxZ: 2.4 }
-  ],
-  atrium: [
-    // Center Information & Concierge Counter
-    { name: 'Info Desk', minX: -1.6, maxX: 1.6, minZ: -1.6, maxZ: 1.6 },
-    // 4 Main Structural Support Columns / Pillars
-    { name: 'Pillar NW', minX: -4.2, maxX: -3.0, minZ: -4.2, maxZ: -3.0 },
-    { name: 'Pillar NE', minX: 3.0, maxX: 4.2, minZ: -4.2, maxZ: -3.0 },
-    { name: 'Pillar SW', minX: -4.2, maxX: -3.0, minZ: 3.0, maxZ: 4.2 },
-    { name: 'Pillar SE', minX: 3.0, maxX: 4.2, minZ: 3.0, maxZ: 4.2 }
-  ],
-  garden: [
-    // Central Stone / Marble Table & Seating Ring
-    { name: 'Central Seating', minX: -1.8, maxX: 1.8, minZ: -1.8, maxZ: 1.8 },
-    // Boundary Planters & Stone Benches
-    { name: 'West Planter', minX: -5.0, maxX: -3.2, minZ: 1.5, maxZ: 3.5 },
-    { name: 'East Planter', minX: 3.2, maxX: 5.0, minZ: 1.5, maxZ: 3.5 }
-  ]
-};
-
-let activeTargetPoi = null;
-let navPathLine = null;
-let targetPulsingRing = null;
-let currentNavSmoothPoints = [];
-let lastNavPathUpdateTime = 0;
-
-// A* Grid Pathfinding Algorithm
-function findAStarPath(start, target, obstacles, roomBound = 10, step = 0.25) {
-  function isBlocked(x, z, margin = 0.35) {
-    for (let i = 0; i < obstacles.length; i++) {
-      const o = obstacles[i];
-      if (
-        x >= o.minX - margin && x <= o.maxX + margin &&
-        z >= o.minZ - margin && z <= o.maxZ + margin
-      ) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function toGrid(val) {
-    return Math.round(val / step);
-  }
-  function toWorld(gridVal) {
-    return gridVal * step;
-  }
-
-  const startCol = toGrid(start.x);
-  const startRow = toGrid(start.z);
-  let targetCol = toGrid(target.x);
-  let targetRow = toGrid(target.z);
-
-  // If target is inside an obstacle, find closest unblocked cell nearby
-  if (isBlocked(toWorld(targetCol), toWorld(targetRow), 0.1)) {
-    let found = false;
-    for (let r = 1; r <= 6; r++) {
-      for (let dx = -r; dx <= r; dx++) {
-        for (let dz = -r; dz <= r; dz++) {
-          if (!isBlocked(toWorld(targetCol + dx), toWorld(targetRow + dz), 0.1)) {
-            targetCol += dx;
-            targetRow += dz;
-            found = true;
-            break;
-          }
-        }
-        if (found) break;
-      }
-      if (found) break;
-    }
-  }
-
-  const startKey = `${startCol},${startRow}`;
-  const targetKey = `${targetCol},${targetRow}`;
-
-  if (startKey === targetKey) {
-    return [new THREE.Vector3(start.x, 0.04, start.z), new THREE.Vector3(target.x, 0.04, target.z)];
-  }
-
-  const openSet = new Map();
-  const closedSet = new Set();
-  const cameFrom = new Map();
-  const gScore = new Map();
-  const fScore = new Map();
-
-  function heuristic(c, r) {
-    return Math.hypot(c - targetCol, r - targetRow);
-  }
-
-  gScore.set(startKey, 0);
-  fScore.set(startKey, heuristic(startCol, startRow));
-  openSet.set(startKey, { col: startCol, row: startRow, f: fScore.get(startKey) });
-
-  const maxIterations = 2500;
-  let iterations = 0;
-
-  const neighbors = [
-    { dc: 1, dr: 0, cost: 1 },
-    { dc: -1, dr: 0, cost: 1 },
-    { dc: 0, dr: 1, cost: 1 },
-    { dc: 0, dr: -1, cost: 1 },
-    { dc: 1, dr: 1, cost: 1.414 },
-    { dc: -1, dr: 1, cost: 1.414 },
-    { dc: 1, dr: -1, cost: 1.414 },
-    { dc: -1, dr: -1, cost: 1.414 }
-  ];
-
-  let bestNodeKey = startKey;
-  let minHeuristic = heuristic(startCol, startRow);
-
-  while (openSet.size > 0 && iterations < maxIterations) {
-    iterations++;
-
-    let currentKey = null;
-    let lowestF = Infinity;
-    for (const [key, node] of openSet.entries()) {
-      if (node.f < lowestF) {
-        lowestF = node.f;
-        currentKey = key;
-      }
-    }
-
-    if (!currentKey) break;
-
-    const current = openSet.get(currentKey);
-
-    if (currentKey === targetKey) {
-      bestNodeKey = currentKey;
-      break;
-    }
-
-    const currentH = heuristic(current.col, current.row);
-    if (currentH < minHeuristic) {
-      minHeuristic = currentH;
-      bestNodeKey = currentKey;
-    }
-
-    openSet.delete(currentKey);
-    closedSet.add(currentKey);
-
-    for (const n of neighbors) {
-      const nc = current.col + n.dc;
-      const nr = current.row + n.dr;
-      const nKey = `${nc},${nr}`;
-
-      if (closedSet.has(nKey)) continue;
-
-      const wx = toWorld(nc);
-      const wz = toWorld(nr);
-
-      if (Math.abs(wx) > roomBound || Math.abs(wz) > roomBound) continue;
-      if (isBlocked(wx, wz, 0.35)) continue;
-
-      if (n.dc !== 0 && n.dr !== 0) {
-        if (isBlocked(toWorld(current.col + n.dc), toWorld(current.row), 0.35) ||
-            isBlocked(toWorld(current.col), toWorld(current.row + n.dr), 0.35)) {
-          continue;
-        }
-      }
-
-      const tentativeG = (gScore.get(currentKey) || 0) + n.cost;
-      const existingG = gScore.get(nKey) ?? Infinity;
-
-      if (tentativeG < existingG) {
-        cameFrom.set(nKey, currentKey);
-        gScore.set(nKey, tentativeG);
-        const f = tentativeG + heuristic(nc, nr);
-        fScore.set(nKey, f);
-        openSet.set(nKey, { col: nc, row: nr, f: f });
-      }
-    }
-  }
-
-  const rawPath = [];
-  let curr = bestNodeKey;
-  while (curr) {
-    const [c, r] = curr.split(',').map(Number);
-    rawPath.push(new THREE.Vector3(toWorld(c), 0.04, toWorld(r)));
-    curr = cameFrom.get(curr);
-  }
-  rawPath.reverse();
-
-  if (rawPath.length === 0) {
-    return [new THREE.Vector3(start.x, 0.04, start.z), new THREE.Vector3(target.x, 0.04, target.z)];
-  }
-
-  rawPath[0].set(start.x, 0.04, start.z);
-  rawPath[rawPath.length - 1].set(target.x, 0.04, target.z);
-
-  // Line-of-sight path simplification
-  const simplified = [rawPath[0]];
-  let lastIdx = 0;
-
-  while (lastIdx < rawPath.length - 1) {
-    let nextIdx = rawPath.length - 1;
-    for (let testIdx = rawPath.length - 1; testIdx > lastIdx; testIdx--) {
-      let hasCol = false;
-      const p1 = rawPath[lastIdx];
-      const p2 = rawPath[testIdx];
-      const steps = Math.ceil(p1.distanceTo(p2) / 0.15);
-      for (let s = 1; s < steps; s++) {
-        const tx = p1.x + (p2.x - p1.x) * (s / steps);
-        const tz = p1.z + (p2.z - p1.z) * (s / steps);
-        if (isBlocked(tx, tz, 0.35)) {
-          hasCol = true;
-          break;
-        }
-      }
-      if (!hasCol) {
-        nextIdx = testIdx;
-        break;
-      }
-    }
-    if (nextIdx === lastIdx) nextIdx = lastIdx + 1;
-    simplified.push(rawPath[nextIdx]);
-    lastIdx = nextIdx;
-  }
-
-  if (simplified.length >= 2) {
-    const curve = new THREE.CatmullRomCurve3(simplified, false, 'centripetal', 0.5);
-    const count = Math.max(30, Math.floor(simplified.length * 15));
-    return curve.getPoints(count);
-  }
-
-  return simplified;
-}
-
-let targetRingTween = null;
-
-// Dynamic AR Floor Ribbon Canvas Texture (Neon Glow + Forward Moving Chevrons)
-function getRibbonTexture(colorVal = 0x10b981) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-
-  const hexStr = typeof colorVal === 'string' ? colorVal : `#${(colorVal || 0x10b981).toString(16).padStart(6, '0')}`;
-  const r = parseInt(hexStr.slice(1, 3), 16) || 16;
-  const g = parseInt(hexStr.slice(3, 5), 16) || 185;
-  const b = parseInt(hexStr.slice(5, 7), 16) || 129;
-
-  // 1. Feathered Neon Glow Edges
-  const grad = ctx.createLinearGradient(0, 0, 0, 64);
-  grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-  grad.addColorStop(0.18, `rgba(${r}, ${g}, ${b}, 0.35)`);
-  grad.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.9)`);
-  grad.addColorStop(0.82, `rgba(${r}, ${g}, ${b}, 0.35)`);
-  grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 64);
-
-  // 2. High-Intensity White Core Laser Stripe
-  const coreGrad = ctx.createLinearGradient(0, 0, 0, 64);
-  coreGrad.addColorStop(0.38, 'rgba(255, 255, 255, 0)');
-  coreGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)');
-  coreGrad.addColorStop(0.62, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = coreGrad;
-  ctx.fillRect(0, 0, 512, 64);
-
-  // 3. Directional Neon Arrow Chevrons (>>>)
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = `rgb(${r}, ${g}, ${b})`;
-  ctx.shadowBlur = 10;
-  const numChevrons = 8;
-  const step = 512 / numChevrons;
-  for (let i = 0; i < numChevrons; i++) {
-    const cx = i * step + step * 0.5;
-    const cy = 32;
-    ctx.beginPath();
-    ctx.moveTo(cx - 12, cy - 18);
-    ctx.lineTo(cx + 6, cy);
-    ctx.lineTo(cx - 12, cy + 18);
-    ctx.lineTo(cx - 4, cy + 18);
-    ctx.lineTo(cx + 14, cy);
-    ctx.lineTo(cx - 4, cy - 18);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  return texture;
-}
-
-// Flat 3D Quad Mesh Ribbon along Floor (Width = 0.28m, y = 0.042m)
-function createRibbonGeometry(points, width = 0.28) {
-  const numPoints = points.length;
-  if (numPoints < 2) return new THREE.BufferGeometry();
-
-  const vertices = [];
-  const uvs = [];
-  const indices = [];
-
-  let accumulatedDist = 0;
-  const halfWidth = width / 2;
-
-  for (let i = 0; i < numPoints; i++) {
-    const current = points[i];
-
-    const dir = new THREE.Vector3();
-    if (i === 0) {
-      dir.subVectors(points[1], current);
-    } else if (i === numPoints - 1) {
-      dir.subVectors(current, points[i - 1]);
-    } else {
-      dir.subVectors(points[i + 1], points[i - 1]);
-    }
-    dir.y = 0;
-    dir.normalize();
-
-    const norm = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-
-    if (i > 0) {
-      accumulatedDist += points[i].distanceTo(points[i - 1]);
-    }
-
-    vertices.push(
-      current.x + norm.x * halfWidth,
-      0.042,
-      current.z + norm.z * halfWidth
-    );
-    uvs.push(accumulatedDist * 1.5, 0);
-
-    vertices.push(
-      current.x - norm.x * halfWidth,
-      0.042,
-      current.z - norm.z * halfWidth
-    );
-    uvs.push(accumulatedDist * 1.5, 1);
-
-    if (i < numPoints - 1) {
-      const v0 = i * 2;
-      const v1 = i * 2 + 1;
-      const v2 = (i + 1) * 2;
-      const v3 = (i + 1) * 2 + 1;
-
-      indices.push(v0, v1, v2);
-      indices.push(v1, v3, v2);
-    }
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-
-  return geo;
-}
-
-// Destination Concentric Target Ring (Enhanced with GSAP Pulsing Timeline)
-function createTargetRing(pos, color = 0x10b981) {
-  if (targetPulsingRing) {
-    if (Math.abs(targetPulsingRing.position.x - pos.x) < 0.05 && Math.abs(targetPulsingRing.position.z - pos.z) < 0.05) {
-      return;
-    }
-    if (targetRingTween) {
-      targetRingTween.kill();
-      targetRingTween = null;
-    }
-    scene.remove(targetPulsingRing);
-    targetPulsingRing.traverse((child) => {
+function rebuildProximityHighlights(envKey) {
+  if (proximityHighlightGroup) {
+    scene.remove(proximityHighlightGroup);
+    proximityHighlightGroup.traverse((child) => {
       if (child.geometry) child.geometry.dispose();
       if (child.material) child.material.dispose();
     });
-    targetPulsingRing = null;
+    proximityHighlightGroup = null;
   }
 
-  const group = new THREE.Group();
-  group.position.set(pos.x, 0.046, pos.z);
+  proximityHighlightGroup = new THREE.Group();
+  proximityHighlightGroup.name = 'proximity_highlights';
 
-  // Inner solid glowing disc
-  const innerGeo = new THREE.RingGeometry(0.12, 0.28, 32);
-  innerGeo.rotateX(-Math.PI / 2);
-  const innerMat = new THREE.MeshBasicMaterial({
-    color: color,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.95,
-    depthWrite: false
+  const obstacles = ENV_OBSTACLES[envKey] || [];
+  obstacles.forEach((obs) => {
+    let geo;
+    if (obs.radius) {
+      const r = obs.radius;
+      geo = new THREE.CylinderGeometry(r, r, 0.8, 32);
+    } else {
+      const w = obs.maxX - obs.minX;
+      const d = obs.maxZ - obs.minZ;
+      const h = obs.type === 'wall' ? 1.6 : 0.7;
+      geo = new THREE.BoxGeometry(w, h, d);
+    }
+
+    const edges = new THREE.EdgesGeometry(geo);
+    const mat = new THREE.LineBasicMaterial({
+      color: obs.type === 'wall' ? 0xf59e0b : 0x38bdf8,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false
+    });
+    const line = new THREE.LineSegments(edges, mat);
+
+    if (obs.radius) {
+      line.position.set(obs.centerX || 0, 0.4, obs.centerZ || 0);
+    } else {
+      const cx = (obs.minX + obs.maxX) / 2;
+      const cz = (obs.minZ + obs.maxZ) / 2;
+      const cy = obs.type === 'wall' ? 0.8 : 0.35;
+      line.position.set(cx, cy, cz);
+    }
+
+    line.userData = { obs };
+    proximityHighlightGroup.add(line);
   });
-  const innerMesh = new THREE.Mesh(innerGeo, innerMat);
-  group.add(innerMesh);
 
-  // Outer pulsing ripple ring
-  const outerGeo = new THREE.RingGeometry(0.36, 0.52, 32);
-  outerGeo.rotateX(-Math.PI / 2);
-  const outerMat = new THREE.MeshBasicMaterial({
-    color: color,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.7,
-    depthWrite: false
+  scene.add(proximityHighlightGroup);
+}
+
+function showDoorwayUnlockToast(doorwayName) {
+  const toast = document.getElementById('doorway-toast');
+  const title = document.getElementById('doorway-toast-title');
+  if (toast) {
+    if (title) title.textContent = doorwayName;
+    toast.style.display = 'block';
+    if (activeDoorwayToastTimeout) clearTimeout(activeDoorwayToastTimeout);
+    activeDoorwayToastTimeout = setTimeout(() => {
+      if (toast) toast.style.display = 'none';
+    }, 2800);
+  }
+}
+
+function toggleDeveloperMode() {
+  devModeActive = !devModeActive;
+  const status = devModeActive ? 'ACTIVE (Wireframes Visible)' : 'STANDBY (Hidden)';
+  showDoorwayUnlockToast(`DEV DIAGNOSTICS: ${status}`);
+}
+
+// ==========================================
+// 7.5. 🚪 SEAMLESS SPATIAL DOORWAY PORTAL SYSTEM
+// ==========================================
+const DOORWAY_PORTALS = [
+  // --- From Apartment into Individual Scanned Rooms ---
+  {
+    id: 'portal_apt_to_room1',
+    fromEnv: 'apartment',
+    targetEnv: 'room1',
+    title: 'ENTER ROOM 1 (MASTER BEDROOM)',
+    sub: 'Tap or press [E] to step inside',
+    pos: new THREE.Vector3(-3.3, 0.8, -0.9),
+    triggerRadius: 1.3,
+    spawnPos: { x: -0.3, y: 1.60, z: 1.2 },
+    spawnLookAt: { x: 0.0, y: 1.20, z: -0.8 }
+  },
+  {
+    id: 'portal_apt_to_room2',
+    fromEnv: 'apartment',
+    targetEnv: 'room2',
+    title: 'ENTER ROOM 2 (GUEST BEDROOM)',
+    sub: 'Tap or press [E] to step inside',
+    pos: new THREE.Vector3(-0.4, 0.8, -0.9),
+    triggerRadius: 1.3,
+    spawnPos: { x: 0.0, y: 1.60, z: 1.2 },
+    spawnLookAt: { x: -0.3, y: 1.20, z: -0.8 }
+  },
+  {
+    id: 'portal_apt_to_kitchen',
+    fromEnv: 'apartment',
+    targetEnv: 'kitchen',
+    title: 'ENTER MODULAR KITCHEN',
+    sub: 'Tap or press [E] to step inside',
+    pos: new THREE.Vector3(3.3, 0.8, -0.9),
+    triggerRadius: 1.3,
+    spawnPos: { x: 0.0, y: 1.60, z: 1.2 },
+    spawnLookAt: { x: 0.0, y: 1.20, z: -0.8 }
+  },
+  // --- From Individual Scanned Rooms Back to Living Hall ---
+  {
+    id: 'portal_room1_to_apt',
+    fromEnv: 'room1',
+    targetEnv: 'apartment',
+    title: 'RETURN TO LIVING HALL',
+    sub: 'Tap or press [E] to step back into hall',
+    pos: new THREE.Vector3(-0.3, 0.8, 1.8),
+    triggerRadius: 1.6,
+    spawnPos: { x: -3.0, y: 1.60, z: -0.2 },
+    spawnLookAt: { x: 0.0, y: 1.40, z: 0.5 }
+  },
+  {
+    id: 'portal_room2_to_apt',
+    fromEnv: 'room2',
+    targetEnv: 'apartment',
+    title: 'RETURN TO LIVING HALL',
+    sub: 'Tap or press [E] to step back into hall',
+    pos: new THREE.Vector3(0.0, 0.8, 1.9),
+    triggerRadius: 1.6,
+    spawnPos: { x: -0.4, y: 1.60, z: -0.2 },
+    spawnLookAt: { x: 0.0, y: 1.40, z: 0.5 }
+  },
+  {
+    id: 'portal_kitchen_to_apt',
+    fromEnv: 'kitchen',
+    targetEnv: 'apartment',
+    title: 'RETURN TO LIVING HALL',
+    sub: 'Tap or press [E] to step back into hall',
+    pos: new THREE.Vector3(0.0, 0.8, 1.6),
+    triggerRadius: 1.6,
+    spawnPos: { x: 3.3, y: 1.60, z: -0.2 },
+    spawnLookAt: { x: 0.0, y: 1.40, z: 0.5 }
+  }
+];
+
+let activeNearbyPortal = null;
+let isPortalTransitioning = false;
+
+function triggerPortalTeleport(portal) {
+  if (!portal || isPortalTransitioning) return;
+  isPortalTransitioning = true;
+
+  const targetEnv = portal.targetEnv;
+  const fadeOverlay = document.getElementById('portal-fade-overlay');
+  const portalHud = document.getElementById('doorway-portal-hud');
+  if (portalHud) portalHud.style.display = 'none';
+  if (poiModal) poiModal.style.display = 'none';
+
+  // Smooth cinematic dark portal fade
+  if (fadeOverlay) {
+    fadeOverlay.style.opacity = '1';
+    fadeOverlay.style.pointerEvents = 'auto';
+  }
+
+  setTimeout(() => {
+    // Switch environment
+    loadEnvironment(targetEnv);
+
+    // Apply designated spawn position & orientation with per-environment eye height
+    const envEyeHeight = ENV_CONFIGS[targetEnv]?.eyeHeight || EYE_HEIGHT;
+    if (portal.spawnPos) {
+      camera.position.set(portal.spawnPos.x, portal.spawnPos.y || envEyeHeight, portal.spawnPos.z);
+    }
+    if (portal.spawnLookAt) {
+      camera.lookAt(portal.spawnLookAt.x, portal.spawnLookAt.y || envEyeHeight, portal.spawnLookAt.z);
+    }
+
+    smoothVelocity.set(0, 0);
+
+    const destName = ENV_CONFIGS[targetEnv]?.name || targetEnv;
+    showDoorwayUnlockToast(`Teleported into ${destName}`);
+
+    setTimeout(() => {
+      if (fadeOverlay) {
+        fadeOverlay.style.opacity = '0';
+        fadeOverlay.style.pointerEvents = 'none';
+      }
+      isPortalTransitioning = false;
+    }, 350);
+  }, 400);
+}
+
+function updateDoorwayProximity() {
+  if (isPortalTransitioning || currentMode !== 'walk') {
+    const portalHud = document.getElementById('doorway-portal-hud');
+    if (portalHud && portalHud.style.display !== 'none') portalHud.style.display = 'none';
+    activeNearbyPortal = null;
+    return;
+  }
+
+  const candidates = DOORWAY_PORTALS.filter(p => p.fromEnv === currentEnv);
+  let closestPortal = null;
+  let minDistance = Infinity;
+
+  for (const portal of candidates) {
+    const dist = Math.hypot(camera.position.x - portal.pos.x, camera.position.z - portal.pos.z);
+    if (dist <= portal.triggerRadius && dist < minDistance) {
+      minDistance = dist;
+      closestPortal = portal;
+    }
+  }
+
+  const portalHud = document.getElementById('doorway-portal-hud');
+  const portalTitle = document.getElementById('portal-title');
+  const portalSub = document.getElementById('portal-sub');
+
+  if (closestPortal) {
+    activeNearbyPortal = closestPortal;
+    if (portalHud) {
+      if (portalTitle) portalTitle.textContent = closestPortal.title;
+      if (portalSub) portalSub.textContent = closestPortal.sub;
+      portalHud.style.display = 'flex';
+    }
+  } else {
+    activeNearbyPortal = null;
+    if (portalHud && portalHud.style.display !== 'none') {
+      portalHud.style.display = 'none';
+    }
+  }
+}
+
+const doorwayPortalHud = document.getElementById('doorway-portal-hud');
+if (doorwayPortalHud) {
+  doorwayPortalHud.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (activeNearbyPortal) {
+      triggerPortalTeleport(activeNearbyPortal);
+    }
   });
-  const outerMesh = new THREE.Mesh(outerGeo, outerMat);
-  group.add(outerMesh);
-
-  // Pinpoint white beacon center
-  const centerGeo = new THREE.CircleGeometry(0.08, 16);
-  centerGeo.rotateX(-Math.PI / 2);
-  const centerMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    side: THREE.DoubleSide,
-    depthWrite: false
-  });
-  const centerMesh = new THREE.Mesh(centerGeo, centerMat);
-  group.add(centerMesh);
-
-  scene.add(group);
-  targetPulsingRing = group;
-
-  // GSAP Buttery Smooth Infinite Pulse Timeline
-  targetRingTween = gsap.timeline({ repeat: -1 })
-    .to(outerMesh.scale, {
-      x: 1.5,
-      z: 1.5,
-      duration: 1.25,
-      ease: "power1.out"
-    }, 0)
-    .to(outerMat, {
-      opacity: 0.1,
-      duration: 1.25,
-      ease: "power1.out"
-    }, 0)
-    .to(outerMesh.scale, {
-      x: 0.9,
-      z: 0.9,
-      duration: 1.05,
-      ease: "power1.in"
-    }, 1.25)
-    .to(outerMat, {
-      opacity: 0.7,
-      duration: 1.05,
-      ease: "power1.in"
-    }, 1.25);
 }
 
 function updateNavigationPath() {
@@ -1657,7 +2122,9 @@ function updateNavigationPath() {
     navPathLine.traverse((child) => {
       if (child.geometry) child.geometry.dispose();
       if (child.material) {
-        if (child.material.map) child.material.map.dispose();
+        if (child.material.map && child.material.map !== navPathLine.userData?.texture) {
+          child.material.map.dispose();
+        }
         child.material.dispose();
       }
     });
@@ -1677,52 +2144,89 @@ function updateNavigationPath() {
       });
       targetPulsingRing = null;
     }
+    if (navWalkingArrow) {
+      scene.remove(navWalkingArrow);
+      navWalkingArrow.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+      });
+      navWalkingArrow = null;
+    }
     currentNavSmoothPoints = [];
     return;
   }
 
   const start = new THREE.Vector3(camera.position.x, 0.04, camera.position.z);
-  const target = new THREE.Vector3(activeTargetPoi.pos.x, 0.04, activeTargetPoi.pos.z);
+  const approach = POI_APPROACH_POINTS[activeTargetPoi.id];
+  const target = approach
+    ? new THREE.Vector3(approach.x, 0.04, approach.z)
+    : new THREE.Vector3(activeTargetPoi.pos.x, 0.04, activeTargetPoi.pos.z);
   const obstacles = ENV_OBSTACLES[currentEnv] || [];
 
   currentNavSmoothPoints = findAStarPath(start, target, obstacles, (ROOM_SIZE / 2) - 0.5, 0.25);
 
   if (currentNavSmoothPoints.length < 2) return;
 
-  const ribbonGeo = createRibbonGeometry(currentNavSmoothPoints, 0.28);
+  const ribbonGeo = createRibbonGeometry(currentNavSmoothPoints, 0.32, 0.025);
   const texture = getRibbonTexture(activeTargetPoi.color || 0x10b981);
 
   const ribbonMat = new THREE.MeshBasicMaterial({
     map: texture,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
     side: THREE.DoubleSide,
+    depthTest: false,
     depthWrite: false
   });
   const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+  ribbonMesh.renderOrder = 9990;
 
   // Extra sharp white laser core line hovering slightly above ribbon
   const coreLineGeo = new THREE.BufferGeometry().setFromPoints(currentNavSmoothPoints);
   const coreLineMat = new THREE.LineBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.95
+    opacity: 0.98,
+    depthTest: false,
+    depthWrite: false
   });
   const coreLine = new THREE.Line(coreLineGeo, coreLineMat);
-  coreLine.position.y = 0.048;
+  coreLine.position.y = 0.035;
+  coreLine.renderOrder = 9991;
 
   const pathGroup = new THREE.Group();
   pathGroup.add(ribbonMesh);
   pathGroup.add(coreLine);
   pathGroup.userData = { texture: texture };
+  pathGroup.position.y = currentFloorElevation;
 
   navPathLine = pathGroup;
   scene.add(navPathLine);
 
-  // Smooth entrance fade via GSAP
-  gsap.from(ribbonMat, { opacity: 0, duration: 0.45, ease: "power2.out" });
+  // Destination concentric pulsing target ring (create only if not already active for this target)
+  if (!targetPulsingRing) {
+    const ringRes = createTargetRing(activeTargetPoi.pos, activeTargetPoi.color || 0x10b981);
+    if (ringRes) {
+      targetPulsingRing = ringRes.group || ringRes;
+      targetRingTween = ringRes.tween || null;
+      targetPulsingRing.position.y = currentFloorElevation + 0.046;
+      scene.add(targetPulsingRing);
+    }
+  } else {
+    targetPulsingRing.position.set(activeTargetPoi.pos.x, currentFloorElevation + 0.046, activeTargetPoi.pos.z);
+  }
 
-  createTargetRing(activeTargetPoi.pos, activeTargetPoi.color || 0x10b981);
+  // 3D Walking Arrow: Keep instance alive so it continuously guides user ahead!
+  if (!navWalkingArrow) {
+    navWalkingArrow = createWalkingArrow(activeTargetPoi.color || 0x10b981);
+    if (navWalkingArrow) {
+      if (navWalkingArrow.userData) navWalkingArrow.userData.floorY = currentFloorElevation;
+      navWalkingArrow.position.set(currentNavSmoothPoints[0].x, currentFloorElevation + 0.06, currentNavSmoothPoints[0].z);
+      scene.add(navWalkingArrow);
+    }
+  } else {
+    if (navWalkingArrow.userData) navWalkingArrow.userData.floorY = currentFloorElevation;
+  }
 
   // Update Route Metrics HUD
   const routeMetricsEl = document.getElementById('route-metrics');
@@ -1736,22 +2240,7 @@ function updateNavigationPath() {
   }
 }
 
-// UI Elements for POI & Dock
-const poiModal = document.getElementById('poi-modal');
-const poiTitle = document.getElementById('poi-title');
-const poiDesc = document.getElementById('poi-desc');
-const poiBadge = document.getElementById('poi-badge');
-const poiCoords = document.getElementById('poi-coords');
-const poiDist = document.getElementById('poi-dist');
-const poiWalkTime = document.getElementById('poi-walk-time');
-const poiCloseBtn = document.getElementById('poi-close-btn');
-const btnPoiNav = document.getElementById('btn-poi-navigate');
-const btnPoiFly = document.getElementById('btn-poi-fly');
-const activeRouteBanner = document.getElementById('active-route-banner');
-const routeTargetName = document.getElementById('route-target-name');
-const btnClearRoute = document.getElementById('btn-clear-route');
-const navToast = document.getElementById('nav-toast');
-let destinationReachedTimeout = null;
+// UI Elements for POI & Dock (moved to top of file)
 
 function handleDestinationReached() {
   if (!activeTargetPoi) return;
@@ -1768,7 +2257,7 @@ function handleDestinationReached() {
     }, 3500);
   }
 
-  // 3. Cleanly clear the active 3D navigation route line, pulsing target ring, and route banner
+  // 3. Cleanly clear the active 3D navigation route line, pulsing target ring, walking arrow, and route banner
   if (navPathLine) {
     scene.remove(navPathLine);
     navPathLine.traverse((child) => {
@@ -1776,6 +2265,14 @@ function handleDestinationReached() {
       if (child.material) child.material.dispose();
     });
     navPathLine = null;
+  }
+  if (navWalkingArrow) {
+    scene.remove(navWalkingArrow);
+    navWalkingArrow.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    navWalkingArrow = null;
   }
   if (targetPulsingRing) {
     scene.remove(targetPulsingRing);
@@ -1806,7 +2303,7 @@ function handleDestinationReached() {
 }
 
 function selectPoi(poiId) {
-  const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+  const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
   const poi = activePois.find((p) => p.id === poiId);
   if (!poi) return;
 
@@ -1824,6 +2321,20 @@ function selectPoi(poiId) {
   }
 
   if (poiModal) poiModal.style.display = 'block';
+
+  // Toggle Room Teleportation button on POI modal if point represents a doorway portal
+  const btnPoiTeleport = document.getElementById('btn-poi-teleport');
+  const btnPoiTeleportLabel = document.getElementById('btn-poi-teleport-label');
+  if (btnPoiTeleport) {
+    if (poi.portalTarget) {
+      btnPoiTeleport.style.display = 'flex';
+      if (btnPoiTeleportLabel) {
+        btnPoiTeleportLabel.textContent = poi.portalLabel || 'Teleport Inside';
+      }
+    } else {
+      btnPoiTeleport.style.display = 'none';
+    }
+  }
 
   // Highlight active pin: ensure target pin is illuminated while navigating
   poiGroups.forEach((g) => {
@@ -1877,6 +2388,14 @@ function clearNavigation() {
     });
     targetPulsingRing = null;
   }
+  if (navWalkingArrow) {
+    scene.remove(navWalkingArrow);
+    navWalkingArrow.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+    });
+    navWalkingArrow = null;
+  }
   if (poiModal) poiModal.style.display = 'none';
   if (activeRouteBanner) activeRouteBanner.style.display = 'none';
   if (navToast) navToast.style.display = 'none';
@@ -1906,15 +2425,13 @@ document.querySelectorAll('.waypoint-card').forEach((card) => {
   card.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     const poiId = card.getAttribute('data-poi');
-    const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+    const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
     const poi = activePois.find((p) => p.id === poiId);
     if (poi) flyToPoi(poi, 1.8);
   });
 });
 
 // Google Maps Indoor Search Controller (Slide 3: Search for a room or item)
-const mapsSearchInput = document.getElementById('maps-search-input');
-const btnClearSearch = document.getElementById('btn-clear-search');
 
 function filterWaypoints(query) {
   const q = (query || '').trim().toLowerCase();
@@ -1961,7 +2478,7 @@ if (mapsSearchInput) {
       const firstId = filterWaypoints(mapsSearchInput.value);
       if (firstId) {
         selectPoi(firstId);
-        const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+        const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
         const p = activePois.find((x) => x.id === firstId);
         if (p) camera.lookAt(p.pos.x, EYE_HEIGHT, p.pos.z);
         mapsSearchInput.blur();
@@ -2026,6 +2543,20 @@ if (btnPoiFly) {
   });
 }
 
+const btnPoiTeleport = document.getElementById('btn-poi-teleport');
+if (btnPoiTeleport) {
+  btnPoiTeleport.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!activeTargetPoi || !activeTargetPoi.portalTarget) return;
+    if (poiModal) poiModal.style.display = 'none';
+    const portal = DOORWAY_PORTALS.find(p => p.fromEnv === currentEnv && p.targetEnv === activeTargetPoi.portalTarget);
+    triggerPortalTeleport(portal || {
+      targetEnv: activeTargetPoi.portalTarget,
+      spawnPos: null
+    });
+  });
+}
+
 // Raycaster for Clicking 3D Pins in World (Active when pins are visible)
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
@@ -2034,7 +2565,7 @@ window.addEventListener('click', (event) => {
   if (pointerControls.isLocked) return;
 
   // Don't re-lock if user clicked inside floating UI panels, header, dock, minimap or modals
-  const isUI = event.target.closest('#command-header, #waypoint-dock, #minimap-container, #bottom-hud, #poi-modal, #help-modal, #blocker, #scene-loader, #cinematic-banner');
+  const isUI = event.target?.closest ? event.target.closest('#command-header, #waypoint-dock, #minimap-container, #bottom-hud, #poi-modal, #help-modal, #blocker, #scene-loader, #cinematic-banner, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay') : null;
   if (isUI) return;
 
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -2053,363 +2584,91 @@ window.addEventListener('click', (event) => {
 });
 
 // ==========================================
-// 8. 📡 HOLOGRAPHIC 2D MINIMAP RADAR
+// 8. 📡 GTA VI DYNAMIC MINIMAP & ARCHITECTURAL BLUEPRINT
 // ==========================================
-const minimapCanvas = document.getElementById('minimap');
-const ctx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
-const radarStatusEl = document.querySelector('.radar-scale');
-const MM_SIZE = 180;
-const MM_SCALE = MM_SIZE / ROOM_SIZE;
-let radarPulsePhase = 0;
-
-function updateMinimap() {
-  if (!ctx) return;
-  ctx.clearRect(0, 0, MM_SIZE, MM_SIZE);
-
-  radarPulsePhase += 0.035;
-
-  // 1. Deep Obsidian Tactical Radar Background
-  const bgGrad = ctx.createRadialGradient(MM_SIZE / 2, MM_SIZE / 2, 8, MM_SIZE / 2, MM_SIZE / 2, MM_SIZE / 2);
-  bgGrad.addColorStop(0, '#0c101d');
-  bgGrad.addColorStop(0.7, '#070912');
-  bgGrad.addColorStop(1, '#030408');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, MM_SIZE, MM_SIZE);
-
-  // 2. Subtle Tactical Grid Crosshatch
-  ctx.strokeStyle = 'rgba(59, 130, 246, 0.06)';
-  ctx.lineWidth = 1;
-  const gridStep = 30;
-  for (let x = gridStep; x < MM_SIZE; x += gridStep) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0); ctx.lineTo(x, MM_SIZE);
-    ctx.stroke();
-  }
-  for (let y = gridStep; y < MM_SIZE; y += gridStep) {
-    ctx.beginPath();
-    ctx.moveTo(0, y); ctx.lineTo(MM_SIZE, y);
-    ctx.stroke();
-  }
-
-  // 3. Concentric Metric Range Rings (1.5m, 3.0m, 4.5m)
-  const ringDistances = [
-    { r: 27, label: '1.5M' },
-    { r: 54, label: '3.0M' },
-    { r: 81, label: '4.5M' }
-  ];
-
-  ringDistances.forEach((ring) => {
-    ctx.strokeStyle = 'rgba(59, 130, 246, 0.14)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(MM_SIZE / 2, MM_SIZE / 2, ring.r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Metric Distance Callout
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.4)';
-    ctx.font = '600 7px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ring.label, MM_SIZE / 2, (MM_SIZE / 2) - ring.r + 5);
-  });
-
-  // 4. Center Crosshair Lines
-  ctx.strokeStyle = 'rgba(59, 130, 246, 0.15)';
-  ctx.beginPath();
-  ctx.moveTo(MM_SIZE / 2, 0); ctx.lineTo(MM_SIZE / 2, MM_SIZE);
-  ctx.moveTo(0, MM_SIZE / 2); ctx.lineTo(MM_SIZE, MM_SIZE / 2);
-  ctx.stroke();
-
-  // 5. Compass Cardinal Ticks (N, S, E, W)
-  ctx.font = '700 8px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#60a5fa';
-  ctx.textAlign = 'center';
-  ctx.fillText('N', MM_SIZE / 2, 9);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.fillText('S', MM_SIZE / 2, MM_SIZE - 4);
-  ctx.fillText('W', 7, MM_SIZE / 2 + 3);
-  ctx.fillText('E', MM_SIZE - 7, MM_SIZE / 2 + 3);
-
-  // 6. Tactical Room Perimeter Boundary Box & Corner Brackets
-  ctx.strokeStyle = 'rgba(59, 130, 246, 0.2)';
-  ctx.lineWidth = 1;
-  const pad = 10;
-  ctx.strokeRect(pad, pad, MM_SIZE - pad * 2, MM_SIZE - pad * 2);
-
-  ctx.strokeStyle = '#3b82f6';
-  ctx.lineWidth = 1.5;
-  const clen = 8;
-  // Top-left
-  ctx.beginPath(); ctx.moveTo(pad, pad + clen); ctx.lineTo(pad, pad); ctx.lineTo(pad + clen, pad); ctx.stroke();
-  // Top-right
-  ctx.beginPath(); ctx.moveTo(MM_SIZE - pad - clen, pad); ctx.lineTo(MM_SIZE - pad, pad); ctx.lineTo(MM_SIZE - pad, pad + clen); ctx.stroke();
-  // Bottom-left
-  ctx.beginPath(); ctx.moveTo(pad, MM_SIZE - pad - clen); ctx.lineTo(pad, MM_SIZE - pad); ctx.lineTo(pad + clen, MM_SIZE - pad); ctx.stroke();
-  // Bottom-right
-  ctx.beginPath(); ctx.moveTo(MM_SIZE - pad - clen, MM_SIZE - pad); ctx.lineTo(MM_SIZE - pad, MM_SIZE - pad); ctx.lineTo(MM_SIZE - pad, MM_SIZE - pad - clen); ctx.stroke();
-
-  // 6b. Tactical Obstacle Footprints on Minimap
-  const envObs = ENV_OBSTACLES[currentEnv] || [];
-  envObs.forEach((o) => {
-    const ox1 = (o.minX + ROOM_SIZE / 2) * MM_SCALE;
-    const oz1 = (o.minZ + ROOM_SIZE / 2) * MM_SCALE;
-    const ow = (o.maxX - o.minX) * MM_SCALE;
-    const oh = (o.maxZ - o.minZ) * MM_SCALE;
-
-    ctx.fillStyle = collisionEnabled ? 'rgba(239, 68, 68, 0.12)' : 'rgba(148, 163, 184, 0.08)';
-    ctx.fillRect(ox1, oz1, ow, oh);
-    ctx.strokeStyle = collisionEnabled ? 'rgba(239, 68, 68, 0.35)' : 'rgba(148, 163, 184, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(ox1, oz1, ow, oh);
-
-    // Micro name label
-    ctx.fillStyle = collisionEnabled ? 'rgba(239, 68, 68, 0.55)' : 'rgba(148, 163, 184, 0.4)';
-    ctx.font = '600 6px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(o.name.toUpperCase(), ox1 + ow / 2, oz1 + oh / 2);
-  });
-
-  // 7. POI BLIPS (RULE: HIDDEN WHEN PINS ARE OFF, UNLESS IT IS THE ACTIVE TARGET OR SEARCH MATCH)
-  const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
-  const q = (mapsSearchInput?.value || '').trim().toLowerCase();
-  activePois.forEach((poi) => {
-    const isTarget = activeTargetPoi && activeTargetPoi.id === poi.id;
-    const isSearchMatch = Boolean(
-      q && (
-        (poi.title || '').toLowerCase().includes(q) ||
-        (poi.badge || '').toLowerCase().includes(q) ||
-        poi.id.toLowerCase().includes(q)
-      )
-    );
-
-    // Strict requirement: If pins are OFF and this is NOT active target and NOT matching search, do NOT draw it!
-    if (!pinsVisible && !isTarget && !isSearchMatch) return;
-
-    const lx = (poi.pos.x + ROOM_SIZE / 2) * MM_SCALE;
-    const lz = (poi.pos.z + ROOM_SIZE / 2) * MM_SCALE;
-    const colorHex = `#${poi.color.toString(16).padStart(6, '0')}`;
-
-    if (isTarget) {
-      // Pulsing animated Target Lock reticle
-      const targetPulse = Math.sin(radarPulsePhase * 3) * 2;
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(lx, lz, 8 + targetPulse, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Outer targeting brackets
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.6)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(lx, lz, 13 + targetPulse, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Core Target Dot
-      ctx.fillStyle = '#10b981';
-      ctx.beginPath();
-      ctx.arc(lx, lz, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Micro Distance Callout Tag
-      const dist = camera.position.distanceTo(poi.pos);
-      ctx.fillStyle = 'rgba(7, 10, 18, 0.9)';
-      ctx.fillRect(lx - 20, lz - 17, 40, 11);
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(lx - 20, lz - 17, 40, 11);
-
-      ctx.fillStyle = '#10b981';
-      ctx.font = '700 7px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${dist.toFixed(1)}m`, lx, lz - 12);
-    } else {
-      // Standard POI Diamond (Rendered ONLY when pins are toggled ON)
-      ctx.save();
-      ctx.translate(lx, lz);
-      ctx.rotate(Math.PI / 4);
-
-      ctx.fillStyle = colorHex;
-      ctx.shadowColor = colorHex;
-      ctx.shadowBlur = 6;
-      ctx.fillRect(-3, -3, 6, 6);
-      ctx.restore();
-
-      // Micro Tag above blip
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-      ctx.font = '700 6.5px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(poi.id.toUpperCase(), lx, lz - 7);
+function teleportToWorldPos(destX, destZ) {
+  if (pointerControls.isLocked) pointerControls.unlock();
+  const destY = currentFloorElevation + EYE_HEIGHT;
+  isCameraTransitioning = true;
+  gsap.to(camera.position, {
+    x: destX,
+    y: destY,
+    z: destZ,
+    duration: 0.45,
+    ease: "power2.out",
+    onComplete: () => {
+      isCameraTransitioning = false;
+      showDoorwayUnlockToast('TELEPORTED TO SELECTED LOCATION');
     }
   });
-
-  const px = (camera.position.x + ROOM_SIZE / 2) * MM_SCALE;
-  const pz = (camera.position.z + ROOM_SIZE / 2) * MM_SCALE;
-
-  // 8. Animated Active Navigation Route on Minimap
-  if (activeTargetPoi) {
-    const tx = (activeTargetPoi.pos.x + ROOM_SIZE / 2) * MM_SCALE;
-    const tz = (activeTargetPoi.pos.z + ROOM_SIZE / 2) * MM_SCALE;
-
-    if (currentNavSmoothPoints && currentNavSmoothPoints.length > 1) {
-      // Draw exact A* obstacle-avoiding smooth route on Minimap
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([5, 4]);
-      ctx.lineDashOffset = -radarPulsePhase * 15;
-      ctx.shadowColor = '#10b981';
-      ctx.shadowBlur = 6;
-      ctx.beginPath();
-      currentNavSmoothPoints.forEach((pt, idx) => {
-        const mx = (pt.x + ROOM_SIZE / 2) * MM_SCALE;
-        const mz = (pt.z + ROOM_SIZE / 2) * MM_SCALE;
-        if (idx === 0) ctx.moveTo(mx, mz);
-        else ctx.lineTo(mx, mz);
-      });
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.shadowBlur = 0;
-
-      // Traveling Energy Pulse along the smooth path
-      const travelIdx = Math.floor(((radarPulsePhase * 0.8) % 1) * (currentNavSmoothPoints.length - 1));
-      const ptPulse = currentNavSmoothPoints[travelIdx];
-      if (ptPulse) {
-        const pulseX = (ptPulse.x + ROOM_SIZE / 2) * MM_SCALE;
-        const pulseY = (ptPulse.z + ROOM_SIZE / 2) * MM_SCALE;
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = '#10b981';
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc(pulseX, pulseY, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-    } else {
-      // Fallback straight line
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.lineDashOffset = -radarPulsePhase * 15;
-      ctx.beginPath();
-      ctx.moveTo(px, pz);
-      ctx.lineTo(tx, tz);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Off-screen edge pointer arrow with distance callout
-    const edgeMargin = 14;
-    const isTargetOffscreen = tx < edgeMargin || tx > MM_SIZE - edgeMargin || tz < edgeMargin || tz > MM_SIZE - edgeMargin;
-    if (isTargetOffscreen) {
-      const angleToTarget = Math.atan2(tz - pz, tx - px);
-      const edgeRadius = (MM_SIZE / 2) - 13;
-      const arrowX = (MM_SIZE / 2) + Math.cos(angleToTarget) * edgeRadius;
-      const arrowY = (MM_SIZE / 2) + Math.sin(angleToTarget) * edgeRadius;
-
-      ctx.save();
-      ctx.translate(arrowX, arrowY);
-      ctx.rotate(angleToTarget);
-      ctx.fillStyle = '#10b981';
-      ctx.shadowColor = '#10b981';
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.moveTo(8, 0);
-      ctx.lineTo(-6, -4.5);
-      ctx.lineTo(-2, 0);
-      ctx.lineTo(-6, 4.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // 9. Player Realistic FOV Vision Cone (Accurately aligned with 2D radar axes)
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  const fovAngle = Math.atan2(dir.z, dir.x);
-
-  const fovRadius = 32;
-  const fovSpread = 0.52; // ~60 degree viewing cone (±30 deg)
-  const coneGrad = ctx.createRadialGradient(px, pz, 2, px, pz, fovRadius);
-  coneGrad.addColorStop(0, 'rgba(59, 130, 246, 0.45)');
-  coneGrad.addColorStop(0.5, 'rgba(59, 130, 246, 0.15)');
-  coneGrad.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
-
-  ctx.fillStyle = coneGrad;
-  ctx.beginPath();
-  ctx.moveTo(px, pz);
-  ctx.arc(px, pz, fovRadius, fovAngle - fovSpread, fovAngle + fovSpread);
-  ctx.closePath();
-  ctx.fill();
-
-  // Fine Peripheral Sightline Rays
-  ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(px, pz);
-  ctx.lineTo(px + Math.cos(fovAngle - fovSpread) * fovRadius, pz + Math.sin(fovAngle - fovSpread) * fovRadius);
-  ctx.moveTo(px, pz);
-  ctx.lineTo(px + Math.cos(fovAngle + fovSpread) * fovRadius, pz + Math.sin(fovAngle + fovSpread) * fovRadius);
-  ctx.stroke();
-
-  // 10. Player Delta Fighter Chevron (Rotates with Player Heading)
-  ctx.save();
-  ctx.translate(px, pz);
-  ctx.rotate(fovAngle);
-
-  // Outer Delta Chevron (nose points forward along +X in local space)
-  ctx.fillStyle = '#3b82f6';
-  ctx.shadowColor = '#3b82f6';
-  ctx.shadowBlur = 8;
-  ctx.beginPath();
-  ctx.moveTo(7, 0); // nose pointing forward along view direction
-  ctx.lineTo(-5, -4.5);
-  ctx.lineTo(-2.5, 0);
-  ctx.lineTo(-5, 4.5);
-  ctx.closePath();
-  ctx.fill();
-
-  // Inner White Core
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // 11. Dynamic Radar Header Status Text
-  if (radarStatusEl) {
-    if (activeTargetPoi) {
-      radarStatusEl.innerHTML = `<span style="color:#10b981;font-weight:700;">ROUTE ACTIVE</span>`;
-    } else if (pinsVisible) {
-      radarStatusEl.innerHTML = `<span style="color:#60a5fa;font-weight:700;">LANDMARKS</span>`;
-    } else {
-      radarStatusEl.innerHTML = `<span style="color:var(--text-dim);">1:1 SCALE</span>`;
-    }
-  }
 }
 
-// Interactive Clickable Minimap: Click on Radar to Select Waypoints
-if (minimapCanvas) {
-  minimapCanvas.addEventListener('click', (e) => {
+const minimapRenderer = new MinimapRenderer(minimapCanvas, {
+  container: document.getElementById('minimap-container'),
+  turnBanner: document.getElementById('gps-turn-banner'),
+  turnIcon: document.getElementById('gps-turn-icon'),
+  turnText: document.getElementById('gps-turn-text'),
+  turnSub: document.getElementById('gps-turn-sub'),
+  stageToggleBtn: document.getElementById('btn-minimap-expand')
+});
+
+blueprintModal = new BlueprintModal({
+  modal: document.getElementById('blueprint-modal'),
+  canvas: document.getElementById('blueprint-canvas'),
+  closeBtn: document.getElementById('btn-close-blueprint'),
+  zoomInBtn: document.getElementById('btn-bp-zoom-in'),
+  zoomOutBtn: document.getElementById('btn-bp-zoom-out'),
+  resetBtn: document.getElementById('btn-bp-reset'),
+  popoverCard: document.getElementById('bp-action-popover'),
+  onNavigate: (poiOrZone) => {
+    if (poiOrZone.pos) {
+      selectPoi(poiOrZone.id);
+      updateNavigationPath();
+    } else if (poiOrZone.bounds) {
+      const cx = (poiOrZone.bounds.minX + poiOrZone.bounds.maxX) / 2;
+      const cz = (poiOrZone.bounds.minZ + poiOrZone.bounds.maxZ) / 2;
+      activeTargetPoi = {
+        id: poiOrZone.id,
+        title: poiOrZone.name,
+        badge: poiOrZone.badge,
+        pos: new THREE.Vector3(cx, currentFloorElevation, cz),
+        color: poiOrZone.color ? parseInt(poiOrZone.color.replace('#', '0x'), 16) : 0x38bdf8
+      };
+      updateNavigationPath();
+    }
+  },
+  onTeleport: (destX, destZ) => {
+    teleportToWorldPos(destX, destZ);
+  },
+  getPlayerState: () => ({
+    camera,
+    currentEnv,
+    pois: ENV_POIS[currentEnv] || ENV_POIS.milano,
+    currentNavSmoothPoints,
+    activeTargetPoi
+  })
+});
+
+const btnOpenBlueprint = document.getElementById('btn-open-blueprint');
+if (btnOpenBlueprint) {
+  btnOpenBlueprint.addEventListener('click', (e) => {
     e.stopPropagation();
-    const rect = minimapCanvas.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const clickY = e.clientY - rect.top;
-
-    const activePois = ENV_POIS[currentEnv] || ENV_POIS.studio;
-    for (const poi of activePois) {
-      const lx = (poi.pos.x + ROOM_SIZE / 2) * MM_SCALE;
-      const lz = (poi.pos.z + ROOM_SIZE / 2) * MM_SCALE;
-      const dist = Math.hypot(clickX - lx, clickY - lz);
-      if (dist < 18) {
-        selectPoi(poi.id);
-        return;
-      }
-    }
+    blueprintModal.open(currentEnv);
   });
 }
+
+// Global Shift+M hotkey for Full-Screen Architectural Blueprint
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if ((e.key === 'm' || e.key === 'M') && e.shiftKey) {
+    e.preventDefault();
+    if (blueprintModal.isOpen) {
+      blueprintModal.close();
+    } else {
+      blueprintModal.open(currentEnv);
+    }
+  }
+});
 
 // ==========================================
 // 8.5 🎬 CINEMATIC DRONE TOUR SYSTEM
@@ -2448,11 +2707,29 @@ const TOUR_PATHS = {
     new THREE.Vector3(-1.8, 2.2, 1.5),
     new THREE.Vector3(-0.2, 2.6, 3.2),
     new THREE.Vector3(0.2, 2.4, 3.8)
+  ],
+  apartment: [
+    new THREE.Vector3(0.0, 1.6, 2.0),
+    new THREE.Vector3(1.8, 1.6, 1.2),
+    new THREE.Vector3(1.6, 1.5, -1.6),
+    new THREE.Vector3(0.0, 1.5, -2.2),
+    new THREE.Vector3(-1.6, 1.6, -1.5),
+    new THREE.Vector3(-1.8, 1.6, 1.0),
+    new THREE.Vector3(0.0, 1.6, 2.0)
+  ],
+  milano: [
+    new THREE.Vector3(-0.5, 1.6, 0.2),
+    new THREE.Vector3(1.5, 1.5, 0.4),
+    new THREE.Vector3(2.2, 1.5, -0.6),
+    new THREE.Vector3(0.5, 1.6, -1.2),
+    new THREE.Vector3(-1.5, 1.5, -1.0),
+    new THREE.Vector3(-2.4, 1.6, 0.2),
+    new THREE.Vector3(-0.5, 1.6, 0.2)
   ]
 };
 
 function getTourCurveForEnv(envKey) {
-  const points = TOUR_PATHS[envKey] || TOUR_PATHS.studio;
+  const points = TOUR_PATHS[envKey] || TOUR_PATHS.milano;
   return new THREE.CatmullRomCurve3(points, true, 'centripetal');
 }
 
@@ -2526,7 +2803,7 @@ window.addEventListener('resize', () => {
 function animate() {
   requestAnimationFrame(animate);
 
-  const delta = clock.getDelta();
+  const delta = Math.min(clock.getDelta(), 0.05);
   pulseTimer += delta * 2.5;
 
   // Animate Holographic Laser Scan Plane if active
@@ -2550,7 +2827,7 @@ function animate() {
   });
 
   // Update Dynamic Distances in Waypoint Dock
-  const currentPois = ENV_POIS[currentEnv] || ENV_POIS.studio;
+  const currentPois = ENV_POIS[currentEnv] || ENV_POIS.milano;
   currentPois.forEach((poi) => {
     const distEl = document.querySelector(`[data-dist="${poi.id}"]`);
     if (distEl) {
@@ -2560,13 +2837,56 @@ function animate() {
   });
 
   // Animate AR Floor Ribbon (smooth gliding chevrons towards target)
-  if (navPathLine && navPathLine.userData && navPathLine.userData.texture) {
-    navPathLine.userData.texture.offset.x -= delta * 0.9;
+  // AR Path, Target Ring, and 3D Walking Arrow Animation
+  if (navPathLine || targetPulsingRing || navWalkingArrow) {
+    updatePathAnimation(
+      navPathLine,
+      targetPulsingRing,
+      delta,
+      camera.position,
+      currentNavSmoothPoints,
+      navWalkingArrow
+    );
   }
 
-  // Gentle high-tech radar scanner rotation on Target Ring
-  if (targetPulsingRing) {
-    targetPulsingRing.rotation.y += delta * 0.4;
+  // Interactive Doorway Approach (detect doorway within 1.5m)
+  const nearbyDoor = getNearbyDoorway(camera.position.x, camera.position.z, currentEnv, 1.5);
+  if (nearbyDoor && nearbyDoor.id !== currentUnlockedDoorwayId) {
+    currentUnlockedDoorwayId = nearbyDoor.id;
+    showDoorwayUnlockToast(`PORTAL UNLOCKED: ${nearbyDoor.name}`);
+  } else if (!nearbyDoor && currentUnlockedDoorwayId) {
+    currentUnlockedDoorwayId = null;
+  }
+
+  // Proximity Warning: 100% invisible by default; soft holographic edge outline only within 0.5m
+  if (proximityHighlightGroup) {
+    const px = camera.position.x;
+    const pz = camera.position.z;
+    proximityHighlightGroup.children.forEach((mesh) => {
+      if (mesh.userData && mesh.userData.obs) {
+        const obs = mesh.userData.obs;
+        let dist = Infinity;
+        if (obs.radius) {
+          const d = Math.hypot(px - (obs.centerX || 0), pz - (obs.centerZ || 0));
+          dist = Math.max(0, d - obs.radius);
+        } else {
+          const clampedX = Math.max(obs.minX, Math.min(obs.maxX, px));
+          const clampedZ = Math.max(obs.minZ, Math.min(obs.maxZ, pz));
+          dist = Math.hypot(px - clampedX, pz - clampedZ);
+        }
+
+        if (devModeActive) {
+          mesh.material.opacity = 0.85;
+          mesh.visible = true;
+        } else if (dist < 0.5 && collisionEnabled) {
+          mesh.material.opacity = ((0.5 - dist) / 0.5) * 0.75;
+          mesh.visible = true;
+        } else {
+          mesh.material.opacity = 0.0;
+          mesh.visible = false;
+        }
+      }
+    });
   }
 
   // Dynamic A* Path Recomputation while navigating and moving
@@ -2582,16 +2902,23 @@ function animate() {
   // Active Target Tracking & Requirement 5: Auto-dismiss popups on arrival (< 1.0m)
   if (activeTargetPoi) {
     const dist = camera.position.distanceTo(activeTargetPoi.pos);
+    const horizDist = Math.hypot(camera.position.x - activeTargetPoi.pos.x, camera.position.z - activeTargetPoi.pos.z);
+    const approach = POI_APPROACH_POINTS[activeTargetPoi.id];
+    const approachDist = approach ? Math.hypot(camera.position.x - approach.x, camera.position.z - approach.z) : Infinity;
+
     if (poiDist) poiDist.textContent = `${dist.toFixed(1)}m`;
     if (poiWalkTime) {
       const walkSecs = Math.max(3, Math.ceil(dist / 1.1));
       poiWalkTime.textContent = `~${walkSecs} sec`;
     }
 
-    if (dist < 1.0) {
+    if (dist < 1.0 || horizDist < 1.0 || approachDist < 0.8) {
       handleDestinationReached();
     }
   }
+
+  // Check proximity to doorway portals for seamless room teleportation prompt
+  updateDoorwayProximity();
 
   // Cinematic Drone Flythrough vs Game-Engine Character Movement
   if (isTourActive && tourCurve) {
@@ -2606,7 +2933,7 @@ function animate() {
     // Dynamic FOV for sweeping drone cinematography
     camera.fov += (72 - camera.fov) * (1 - Math.exp(-6 * delta));
     camera.updateProjectionMatrix();
-  } else if (currentMode === 'walk' && pointerControls.isLocked && !isCameraTransitioning) {
+  } else if (currentMode === 'walk' && !isCameraTransitioning) {
     const isMoving = moveState.forward || moveState.backward || moveState.left || moveState.right;
     const currentSpeed = moveState.sprint ? 6.8 : walkSpeed;
 
@@ -2636,74 +2963,112 @@ function animate() {
     const prevPosX = camera.position.x;
     const prevPosZ = camera.position.z;
 
-    // Apply movement to Three.js PointerLockControls
-    if (Math.abs(smoothVelocity.y) > 0.001) {
-      pointerControls.moveForward(smoothVelocity.y * delta);
-    }
-    if (Math.abs(smoothVelocity.x) > 0.001) {
-      pointerControls.moveRight(smoothVelocity.x * delta);
-    }
+    // Apply movement: use PointerLockControls when locked, or project along camera yaw when unlocked
+    if (pointerControls.isLocked) {
+      if (Math.abs(smoothVelocity.y) > 0.001) {
+        pointerControls.moveForward(smoothVelocity.y * delta);
+      }
+      if (Math.abs(smoothVelocity.x) > 0.001) {
+        pointerControls.moveRight(smoothVelocity.x * delta);
+      }
+    } else {
+      const forwardDir = new THREE.Vector3();
+      camera.getWorldDirection(forwardDir);
+      forwardDir.y = 0;
+      forwardDir.normalize();
 
-    // Physical Obstacle Collision & Smooth Wall Sliding (when collisionEnabled is ON)
-    if (collisionEnabled) {
-      const obstacles = ENV_OBSTACLES[currentEnv] || [];
-      const playerRadius = 0.35;
+      const rightDir = new THREE.Vector3();
+      rightDir.crossVectors(forwardDir, new THREE.Vector3(0, 1, 0)).normalize();
 
-      const isColliding = (px, pz) => {
-        for (let i = 0; i < obstacles.length; i++) {
-          const o = obstacles[i];
-          if (
-            px >= o.minX - playerRadius && px <= o.maxX + playerRadius &&
-            pz >= o.minZ - playerRadius && pz <= o.maxZ + playerRadius
-          ) {
-            return true;
-          }
-        }
-        return false;
-      };
-
-      if (isColliding(camera.position.x, camera.position.z)) {
-        const candX = camera.position.x;
-        const candZ = camera.position.z;
-
-        // Try sliding along X axis alone (parallel to Z-wall)
-        if (!isColliding(candX, prevPosZ)) {
-          camera.position.x = candX;
-          camera.position.z = prevPosZ;
-        }
-        // Try sliding along Z axis alone (parallel to X-wall)
-        else if (!isColliding(prevPosX, candZ)) {
-          camera.position.x = prevPosX;
-          camera.position.z = candZ;
-        }
-        // Completely blocked on both axes (corner impact)
-        else {
-          camera.position.x = prevPosX;
-          camera.position.z = prevPosZ;
-        }
+      if (Math.abs(smoothVelocity.y) > 0.001) {
+        camera.position.addScaledVector(forwardDir, smoothVelocity.y * delta);
+      }
+      if (Math.abs(smoothVelocity.x) > 0.001) {
+        camera.position.addScaledVector(rightDir, smoothVelocity.x * delta);
       }
     }
 
-    // Natural head-bobbing when moving
+    // Physical Obstacle Collision & Smooth Wall Sliding (AirVis Dual-Layer Mesh + Voxel Collision)
+    const obstacles = ENV_OBSTACLES[currentEnv] || [];
+    const playerRadius = (currentEnv === 'room1' || currentEnv === 'room2' || currentEnv === 'kitchen') ? 0.18 : 0.28;
+
+    const isColliding = (px, pz) => {
+      return checkPlayerCollision(px, pz, currentEnv, collisionEnabled, playerRadius);
+    };
+
+    if (isColliding(camera.position.x, camera.position.z)) {
+      const candX = camera.position.x;
+      const candZ = camera.position.z;
+
+      // Try sliding along X axis alone (parallel to Z-wall)
+      if (!isColliding(candX, prevPosZ)) {
+        camera.position.x = candX;
+        camera.position.z = prevPosZ;
+      }
+      // Try sliding along Z axis alone (parallel to X-wall)
+      else if (!isColliding(prevPosX, candZ)) {
+        camera.position.x = prevPosX;
+        camera.position.z = candZ;
+      }
+      // Completely blocked on both axes, corner impact, or unsticking from boundary
+      else {
+        let bestX = prevPosX;
+        let bestZ = prevPosZ;
+
+        const collidingObs = obstacles.find(o => {
+          if (!collisionEnabled && o.type !== 'wall') return false;
+          if (o.radius) {
+            const cx = o.centerX || 0;
+            const cz = o.centerZ || 0;
+            return Math.hypot(prevPosX - cx, prevPosZ - cz) < o.radius + playerRadius;
+          }
+          return prevPosX >= o.minX - playerRadius && prevPosX <= o.maxX + playerRadius &&
+            prevPosZ >= o.minZ - playerRadius && prevPosZ <= o.maxZ + playerRadius;
+        });
+
+        if (collidingObs) {
+          const cx = collidingObs.radius ? (collidingObs.centerX || 0) : ((collidingObs.minX + collidingObs.maxX) / 2);
+          const cz = collidingObs.radius ? (collidingObs.centerZ || 0) : ((collidingObs.minZ + collidingObs.maxZ) / 2);
+
+          if (Math.abs(candX - cx) > Math.abs(prevPosX - cx) + 0.0001) {
+            bestX = candX;
+          }
+          if (Math.abs(candZ - cz) > Math.abs(prevPosZ - cz) + 0.0001) {
+            bestZ = candZ;
+          }
+        }
+
+        camera.position.x = bestX;
+        camera.position.z = bestZ;
+      }
+    }
+
+    // Natural head-bobbing when moving with per-environment calibrated eye height
+    const targetEyeHeight = (ENV_CONFIGS[currentEnv]?.eyeHeight || EYE_HEIGHT) + currentFloorElevation;
     const activeSpeed = Math.hypot(smoothVelocity.x, smoothVelocity.y);
     if (activeSpeed > 0.2) {
       const bobFreq = moveState.sprint ? 13 : 9;
       bobTimer += delta * bobFreq;
       const bobAmp = moveState.sprint ? 0.04 : 0.022;
-      camera.position.y = EYE_HEIGHT + Math.sin(bobTimer) * bobAmp;
+      camera.position.y = targetEyeHeight + Math.sin(bobTimer) * bobAmp;
     } else {
-      camera.position.y += (EYE_HEIGHT - camera.position.y) * 0.15;
+      camera.position.y += (targetEyeHeight - camera.position.y) * 0.15;
     }
 
     // Dynamic FOV Warp (75° base, 83° sprint warp speed)
-    const targetFOV = (moveState.sprint && isMoving) ? 83 : 75;
+    const targetFOV = (moveState.sprint && isMoving) ? 70 : 62;
     camera.fov += (targetFOV - camera.fov) * (1 - Math.exp(-8 * delta));
     camera.updateProjectionMatrix();
 
-    // Boundary constraints
-    const LIMIT = (ROOM_SIZE / 2) - 0.5;
-    camera.position.x = Math.max(-LIMIT, Math.min(LIMIT, camera.position.x));
-    camera.position.z = Math.max(-LIMIT, Math.min(LIMIT, camera.position.z));
+    // Boundary constraints per environment (guarantees player stays within calibrated room limits)
+    const activeWalkBounds = ENVIRONMENT_WALKABLE_BOUNDS[currentEnv] || {
+      minX: -(ROOM_SIZE / 2) + 0.5,
+      maxX: (ROOM_SIZE / 2) - 0.5,
+      minZ: -(ROOM_SIZE / 2) + 0.5,
+      maxZ: (ROOM_SIZE / 2) - 0.5
+    };
+    camera.position.x = Math.max(activeWalkBounds.minX, Math.min(activeWalkBounds.maxX, camera.position.x));
+    camera.position.z = Math.max(activeWalkBounds.minZ, Math.min(activeWalkBounds.maxZ, camera.position.z));
   } else if (currentMode === 'dollhouse' && !isCameraTransitioning) {
     orbitControls.update();
   }
@@ -2719,7 +3084,26 @@ function animate() {
     headingLabel.textContent = `${degrees}° ${cardinals[index]}`;
   }
 
-  updateMinimap();
+  // Update GTA VI Dynamic Minimap
+  if (typeof minimapRenderer !== 'undefined' && minimapRenderer) {
+    minimapRenderer.render({
+      camera,
+      currentEnv,
+      activeTargetPoi,
+      currentNavSmoothPoints,
+      pois: ENV_POIS[currentEnv] || ENV_POIS.milano,
+      pinsVisible,
+      collisionEnabled,
+      isSprinting: moveState.sprint,
+      delta,
+      onSelectPoi: selectPoi
+    });
+  }
+
+  // Render Full-Screen Architectural Blueprint if Open
+  if (typeof blueprintModal !== 'undefined' && blueprintModal && blueprintModal.isOpen) {
+    blueprintModal.draw();
+  }
 
   if (splatViewer && splatViewer.update) {
     splatViewer.update();
@@ -2729,3 +3113,27 @@ function animate() {
 }
 
 animate();
+
+if (typeof window !== 'undefined') {
+  window.__NAMMASPACE__ = {
+    camera,
+    scene,
+    renderer,
+    get splatViewer() { return splatViewer; },
+    get currentEnv() { return currentEnv; },
+    get currentSplatScale() { return currentSplatScale; },
+    ENV_CONFIGS,
+    ENV_OBSTACLES,
+    getFloorPlan,
+    setMode,
+    loadEnvironment,
+    selectPoi,
+    triggerPortalTeleport,
+    get minimapRenderer() { return minimapRenderer; },
+    get blueprintModal() { return blueprintModal; }
+  };
+  window.camera = camera;
+  window.ENV_CONFIGS = ENV_CONFIGS;
+  window.ENV_OBSTACLES = ENV_OBSTACLES;
+  window.getFloorPlan = getFloorPlan;
+}
