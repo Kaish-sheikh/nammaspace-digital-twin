@@ -253,9 +253,8 @@ function setMode(mode) {
     if (btnWalk) btnWalk.classList.remove('active');
 
     const isApt = currentEnv === 'apartment';
-    const isMilano = currentEnv === 'milano' || currentEnv === 'nailshop';
-    const targetCamPos = isMilano ? { x: -0.2, y: 1.85, z: 1.1 } : (isApt ? { x: 0.3, y: 8.8, z: 9.8 } : { x: 0, y: 7.2, z: 8.5 });
-    const lookTarget = isMilano ? new THREE.Vector3(0, 0.8, -0.5) : (isApt ? new THREE.Vector3(0.3, 0.8, 1.5) : new THREE.Vector3(0, 0.8, 0));
+    const targetCamPos = isApt ? { x: 0.3, y: 8.8, z: 9.8 } : { x: 0, y: 7.2, z: 8.5 };
+    const lookTarget = isApt ? new THREE.Vector3(0.3, 0.8, 1.5) : new THREE.Vector3(0, 0.8, 0);
 
     gsap.to(camera.position, {
       x: targetCamPos.x,
@@ -640,7 +639,7 @@ hologramGroup.add(scanPlane);
 scene.add(hologramGroup);
 
 let splatViewer = null;
-let currentEnv = 'milano';
+let currentEnv = 'apartment';
 let currentSplatScale = 1.0;
 let streamInterval = null;
 let currentProgress = 15;
@@ -1251,7 +1250,7 @@ function rebuildPois(envKey) {
   poiGroups.length = 0;
   poiClickableMeshes.length = 0;
 
-  const activePois = ENV_POIS[envKey] || ENV_POIS.milano;
+  const activePois = ENV_POIS[envKey] || ENV_POIS.apartment;
 
   activePois.forEach((poi, index) => {
     const group = new THREE.Group();
@@ -1335,7 +1334,7 @@ function hexToRgbString(num) {
 function updateDockWaypoints(envKey) {
   const waypointList = document.querySelector('.waypoint-list');
   if (!waypointList) return;
-  const activePois = ENV_POIS[envKey] || ENV_POIS.milano;
+  const activePois = ENV_POIS[envKey] || ENV_POIS.apartment;
 
   waypointList.innerHTML = activePois.map((poi) => {
     const rgb = hexToRgbString(poi.color);
@@ -1368,7 +1367,7 @@ function updateDockWaypoints(envKey) {
     card.addEventListener('dblclick', (e) => {
       e.stopPropagation();
       const poiId = card.getAttribute('data-poi');
-      const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
+      const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
       const poi = activePois.find((p) => p.id === poiId);
       if (poi) flyToPoi(poi, 1.8);
     });
@@ -1722,18 +1721,13 @@ if (btnEnvKitchen) {
   });
 }
 
-// Initial Environment Load (Starts with Milano Nail Shop twin by default, supports URL query param override)
+// Initial Environment Load (Starts with Executive Apartment twin by default, supports URL query param override)
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 const envParam = urlParams ? (urlParams.get('env') || urlParams.get('scene') || urlParams.get('model')) : null;
-let initialEnv = 'milano';
+let initialEnv = 'apartment';
 if (envParam) {
   if (ENV_CONFIGS[envParam]) {
     initialEnv = envParam;
-  } else {
-    const norm = envParam.toLowerCase().replace(/\\/g, '/');
-    if (norm.includes('milano') || norm.includes('nail')) {
-      initialEnv = 'milano';
-    }
   }
 }
 loadEnvironment(initialEnv, true);
@@ -2303,7 +2297,7 @@ function handleDestinationReached() {
 }
 
 function selectPoi(poiId) {
-  const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
+  const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
   const poi = activePois.find((p) => p.id === poiId);
   if (!poi) return;
 
@@ -2425,7 +2419,7 @@ document.querySelectorAll('.waypoint-card').forEach((card) => {
   card.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     const poiId = card.getAttribute('data-poi');
-    const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
+    const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
     const poi = activePois.find((p) => p.id === poiId);
     if (poi) flyToPoi(poi, 1.8);
   });
@@ -2478,7 +2472,7 @@ if (mapsSearchInput) {
       const firstId = filterWaypoints(mapsSearchInput.value);
       if (firstId) {
         selectPoi(firstId);
-        const activePois = ENV_POIS[currentEnv] || ENV_POIS.milano;
+        const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
         const p = activePois.find((x) => x.id === firstId);
         if (p) camera.lookAt(p.pos.x, EYE_HEIGHT, p.pos.z);
         mapsSearchInput.blur();
@@ -2643,7 +2637,7 @@ blueprintModal = new BlueprintModal({
   getPlayerState: () => ({
     camera,
     currentEnv,
-    pois: ENV_POIS[currentEnv] || ENV_POIS.milano,
+    pois: ENV_POIS[currentEnv] || ENV_POIS.apartment,
     currentNavSmoothPoints,
     activeTargetPoi
   })
@@ -2729,7 +2723,7 @@ const TOUR_PATHS = {
 };
 
 function getTourCurveForEnv(envKey) {
-  const points = TOUR_PATHS[envKey] || TOUR_PATHS.milano;
+  const points = TOUR_PATHS[envKey] || TOUR_PATHS.apartment;
   return new THREE.CatmullRomCurve3(points, true, 'centripetal');
 }
 
@@ -2827,7 +2821,7 @@ function animate() {
   });
 
   // Update Dynamic Distances in Waypoint Dock
-  const currentPois = ENV_POIS[currentEnv] || ENV_POIS.milano;
+  const currentPois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
   currentPois.forEach((poi) => {
     const distEl = document.querySelector(`[data-dist="${poi.id}"]`);
     if (distEl) {
@@ -3091,7 +3085,7 @@ function animate() {
       currentEnv,
       activeTargetPoi,
       currentNavSmoothPoints,
-      pois: ENV_POIS[currentEnv] || ENV_POIS.milano,
+      pois: ENV_POIS[currentEnv] || ENV_POIS.apartment,
       pinsVisible,
       collisionEnabled,
       isSprinting: moveState.sprint,
