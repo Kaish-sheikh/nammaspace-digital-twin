@@ -703,17 +703,17 @@ const ENV_CONFIGS = {
     id: 'myfloor',
     name: 'My Floor',
     path: '/myfloor.ksplat',
-    size: '3.05M Splats',
-    splatCount: '3,052,834 Splats',
-    fidelity: 'Photorealistic 3DGS (Full Unpruned)',
+    size: '2.74M Splats',
+    splatCount: '2,741,155 Splats',
+    fidelity: 'Photorealistic 3DGS (Floater-Cleaned)',
     rotation: { x: 3.07264, y: -0.00350, z: 0.10127 },
     position: { x: -0.1993, y: 0.6451, z: 3.3727 },
     scale: { x: 1.0, y: 1.0, z: 1.0 },
     splatScale: 1.0,
     eyeHeight: 1.60,
-    cameraPos: { x: 0.0, y: 1.60, z: 2.0 },
-    cameraLook: { x: 0.0, y: 1.40, z: -2.0 },
-    splatAlphaRemovalThreshold: 1
+    cameraPos: { x: -0.5, y: 1.60, z: 3.5 },
+    cameraLook: { x: 0.0, y: 1.40, z: -1.0 },
+    splatAlphaRemovalThreshold: 2
   }
 };
 
@@ -1222,7 +1222,7 @@ function showSceneLoader(envKey) {
     else if (envKey === 'studio') loaderSub.textContent = 'Decompressing 1,130,000+ photorealistic Gaussians & allocating WebGL VRAM...';
     else if (envKey === 'atrium') loaderSub.textContent = 'Decompressing 1,734,000+ commercial concourse Gaussians & spatial zones...';
     else if (envKey === 'garden') loaderSub.textContent = 'Decompressing 3,135,000+ outdoor Gaussian splats & volumetric foliage...';
-    else if (envKey === 'myfloor') loaderSub.textContent = 'Decompressing 3,052,834 photorealistic floor Gaussians & spatial zones...';
+    else if (envKey === 'myfloor') loaderSub.textContent = 'Decompressing 2,741,155 sharp floor Gaussians & spatial zones...';
   }
   if (loaderBadge) {
     loaderBadge.textContent = `${config.size} BUFFER`;
