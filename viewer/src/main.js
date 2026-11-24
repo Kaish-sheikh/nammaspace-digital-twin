@@ -702,10 +702,11 @@ const ENV_CONFIGS = {
   myfloor: {
     id: 'myfloor',
     name: 'My Floor',
-    path: '/myfloor.ksplat',
+    path: '/myfloor_p1.ksplat',
+    paths: ['/myfloor_p1.ksplat', '/myfloor_p2.ksplat', '/myfloor_p3.ksplat'],
     size: '2.74M Splats',
     splatCount: '2,741,155 Splats',
-    fidelity: 'Photorealistic 3DGS (Floater-Cleaned)',
+    fidelity: 'Photorealistic 3DGS (Lossless 32-bit Float)',
     rotation: { x: 3.07264, y: -0.00350, z: 0.10127 },
     position: { x: -0.1993, y: 0.6451, z: 3.3727 },
     scale: { x: 1.0, y: 1.0, z: 1.0 },
@@ -1365,9 +1366,10 @@ function loadEnvironment(envKey, isInitial = false) {
     }
   }, 250);
 
+  const alphaThresh = config.splatAlphaRemovalThreshold !== undefined ? config.splatAlphaRemovalThreshold : 15;
   const sceneLoad = (scenePath) => {
     return splatViewer.addSplatScene(scenePath, {
-      splatAlphaRemovalThreshold: config.splatAlphaRemovalThreshold !== undefined ? config.splatAlphaRemovalThreshold : 15,
+      splatAlphaRemovalThreshold: alphaThresh,
       showLoadingUI: false,
       onProgress: (percent, percentText) => {
         if (typeof percent === 'number' && !isNaN(percent) && percent > currentProgress) {
@@ -1383,13 +1385,20 @@ function loadEnvironment(envKey, isInitial = false) {
     });
   };
 
-  sceneLoad(config.path).catch((err) => {
-    if (config.fallbackPath) {
-      console.warn(`Initial scene load failed for ${config.path}, falling back to ${config.fallbackPath}:`, err);
-      return sceneLoad(config.fallbackPath);
-    }
-    throw err;
-  }).then(() => {
+  const loadPromise = Array.isArray(config.paths) && config.paths.length > 0
+    ? splatViewer.addSplatScenes(
+        config.paths.map((p) => ({ path: p, splatAlphaRemovalThreshold: alphaThresh })),
+        false
+      )
+    : sceneLoad(config.path).catch((err) => {
+        if (config.fallbackPath) {
+          console.warn(`Initial scene load failed for ${config.path}, falling back to ${config.fallbackPath}:`, err);
+          return sceneLoad(config.fallbackPath);
+        }
+        throw err;
+      });
+
+  loadPromise.then(() => {
     if (streamInterval) {
       clearInterval(streamInterval);
       streamInterval = null;
