@@ -72,7 +72,7 @@ export const ENVIRONMENT_BOUNDS = Object.freeze({
   studio: { minX: -3.2, maxX: 3.2, minZ: -3.2, maxZ: 3.8 },
   atrium: { minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 },
   garden: { minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 },
-  apartment: { minX: -4.5, maxX: 4.8, minZ: -4.8, maxZ: 7.8 }
+  myfloor: { minX: -4.5, maxX: 5.5, minZ: -6.5, maxZ: 7.0 }
 });
 
 // ==========================================
@@ -466,71 +466,39 @@ export const NAMMASPACE_POIS = Object.freeze({
     }
   ],
   // ----------------------------------------------------
-  // ENVIRONMENT 4: APARTMENT DIGITAL TWIN (6 POIs)
+  // ENVIRONMENT 4: MY FLOOR DIGITAL TWIN (2 POIs)
   // ----------------------------------------------------
-  apartment: [
+  myfloor: [
     {
-      id: 'apt_hall',
-      title: 'Central Living Hall',
+      id: 'myfloor_center',
+      title: 'Central Floor Concourse',
       category: 'zone',
-      badge: 'HALL',
-      roomName: 'Central Living & Dining Hall',
-      boothId: 'HALL-01',
-      capacity: '8–10 Persons',
-      desc: 'Central open-plan living and dining hall anchoring all bedrooms, kitchen, and washroom entrances.',
-      keyEquipment: ['Living Sofa Lounge', 'Coffee Table', 'Dining Counter', 'Ceiling Lighting'],
-      pos: { x: 0.1, y: 0.8, z: 0.1 },
-      color: 0xf59e0b,
+      badge: 'CENTER',
+      roomName: 'Main Floor Concourse',
+      boothId: 'FLOOR-01',
+      capacity: 'Open Floor',
+      desc: 'Central concourse of the full-floor 3D Gaussian Splat digital twin.',
+      keyEquipment: ['3DGS Radiance Field', '1:1 Metric Calibration'],
+      pos: { x: 0.0, y: 0.8, z: 0.0 },
+      color: 0x38bdf8,
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
-      searchTags: ['hall', 'living', 'central', 'dining', 'lounge', 'main room', 'entrance'],
+      searchTags: ['floor', 'center', 'main', 'hall', 'concourse'],
       status: 'Available'
     },
     {
-      id: 'apt_room1',
-      title: 'Master Bedroom',
-      category: 'room',
-      badge: 'BEDROOM',
-      roomName: 'Master Bedroom Suite',
-      boothId: 'BED-01',
-      capacity: '2 Persons',
-      desc: 'Spacious master bedroom with double bed, dressing wardrobe, and natural window lighting.',
-      keyEquipment: ['King Size Bed', 'Wardrobe Closet', 'Bedside Tables', 'Ambient Lights'],
-      pos: { x: -3.3, y: 0.8, z: -0.9 },
-      color: 0x3b82f6,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>',
-      searchTags: ['master', 'bedroom', 'bed', 'room 1', 'sleep', 'wardrobe'],
-      status: 'Available'
-    },
-    {
-      id: 'apt_room2',
-      title: 'Guest Bedroom',
-      category: 'room',
-      badge: 'BEDROOM',
-      roomName: 'Guest Bedroom Wing',
-      boothId: 'BED-02',
-      capacity: '2 Persons',
-      desc: 'Comfortable guest bedroom suite situated between Master Bedroom and Modular Kitchen.',
-      keyEquipment: ['Twin Bed Unit', 'Storage Rack', 'Reading Lamp'],
-      pos: { x: -0.4, y: 0.8, z: -0.9 },
+      id: 'myfloor_north',
+      title: 'North Wing',
+      category: 'zone',
+      badge: 'NORTH',
+      roomName: 'North Floor Wing',
+      boothId: 'NORTH-01',
+      capacity: 'Open Wing',
+      desc: 'North wing zone of the scanned floor digital twin.',
+      keyEquipment: ['3DGS Radiance Field'],
+      pos: { x: 0.0, y: 0.8, z: -3.5 },
       color: 0x10b981,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>',
-      searchTags: ['bedroom', 'guest', 'bed', 'room 2', 'twin bed'],
-      status: 'Available'
-    },
-    {
-      id: 'apt_washroom',
-      title: 'Toilet & Washroom',
-      category: 'room',
-      badge: 'WASHROOM',
-      roomName: 'Toilet & Washroom Facility',
-      boothId: 'BATH-01',
-      capacity: '1 Person',
-      desc: 'Fully-fitted hygienic bathroom with shower area, washbasin vanity, and mirror.',
-      keyEquipment: ['Ceramic Washbasin', 'Shower Fixture', 'Vanity Mirror', 'Ventilation Fan'],
-      pos: { x: -1.4, y: 0.8, z: 0.0 },
-      color: 0x3b82f6,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="4 6 12 2 20 6"></polyline></svg>',
-      searchTags: ['washroom', 'bathroom', 'toilet', 'bath', 'restroom', 'sink', 'shower'],
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+      searchTags: ['north', 'wing', 'floor'],
       status: 'Available'
     }
   ],

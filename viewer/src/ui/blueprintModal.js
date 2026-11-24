@@ -29,7 +29,7 @@ export class BlueprintModal {
     this.popoverCard = options.popoverCard || document.getElementById('bp-action-popover');
 
     this.isOpen = false;
-    this.currentEnv = options.currentEnv || 'apartment';
+    this.currentEnv = options.currentEnv || 'myfloor';
 
     // Pan & Zoom state
     this.scale = 45.0; // Base pixels per world meter
@@ -144,7 +144,7 @@ export class BlueprintModal {
    */
   open(envKey) {
     if (envKey) this.currentEnv = envKey;
-    else if (!this.currentEnv) this.currentEnv = 'apartment';
+    else if (!this.currentEnv) this.currentEnv = 'myfloor';
     this.isOpen = true;
     if (this.modal) this.modal.style.display = 'flex';
 

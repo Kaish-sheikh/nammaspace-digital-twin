@@ -135,7 +135,7 @@ export class MinimapRenderer {
     if (!this.ctx || !this.canvas) return;
     const {
       camera,
-      currentEnv = 'apartment',
+      currentEnv = 'myfloor',
       activeTargetPoi = null,
       currentNavSmoothPoints = [],
       pinsVisible = true,

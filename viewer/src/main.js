@@ -252,9 +252,9 @@ function setMode(mode) {
     if (btnDollhouse) btnDollhouse.classList.add('active');
     if (btnWalk) btnWalk.classList.remove('active');
 
-    const isApt = currentEnv === 'apartment';
-    const targetCamPos = isApt ? { x: 0.3, y: 8.8, z: 9.8 } : { x: 0, y: 7.2, z: 8.5 };
-    const lookTarget = isApt ? new THREE.Vector3(0.3, 0.8, 1.5) : new THREE.Vector3(0, 0.8, 0);
+    const isMyFloor = currentEnv === 'myfloor';
+    const targetCamPos = isMyFloor ? { x: 0.3, y: 9.5, z: 10.5 } : { x: 0, y: 7.2, z: 8.5 };
+    const lookTarget = isMyFloor ? new THREE.Vector3(0.0, 0.8, 0.0) : new THREE.Vector3(0, 0.8, 0);
 
     gsap.to(camera.position, {
       x: targetCamPos.x,
@@ -639,7 +639,7 @@ hologramGroup.add(scanPlane);
 scene.add(hologramGroup);
 
 let splatViewer = null;
-let currentEnv = 'apartment';
+let currentEnv = 'myfloor';
 let currentSplatScale = 1.0;
 let streamInterval = null;
 let currentProgress = 15;
@@ -699,72 +699,20 @@ const ENV_CONFIGS = {
     splatScale: 1.0,
     cameraPos: { x: 0.2, y: EYE_HEIGHT, z: 3.5 }
   },
-  apartment: {
-    id: 'apartment',
-    name: 'Executive Apartment',
-    path: '/apartment_clean.ksplat',
-    fallbackPath: '/apartment.ksplat',
-    size: '1.83M Splats',
-    splatCount: '1,834,497 Splats',
-    fidelity: 'Photorealistic 3DGS (Lossless 32-bit Float)',
-    rotation: { x: Math.PI + 0.04088, y: 0.66323, z: -0.01487 },
-    position: { x: -3.627, y: 1.859, z: 2.420 },
-    scale: { x: 0.19, y: 0.19, z: 0.19 },
-    splatScale: 1.0,
-    eyeHeight: 1.60,
-    cameraPos: { x: 0.0, y: 1.60, z: 0.5 },
-    cameraLook: { x: -3.31, y: 1.40, z: -0.94 },
-    splatAlphaRemovalThreshold: 2
-  },
-  room1: {
-    id: 'room1',
-    name: 'Master Bedroom',
-    path: '/room1.splat',
-    fallbackPath: '/room1.ksplat',
-    size: '850k Splats',
-    splatCount: '850,000 Splats',
-    fidelity: 'Photorealistic 3DGS (Raw Uncompressed)',
-    rotation: { x: 2.5325, y: 0.1277, z: 0.0402 },
-    position: { x: -0.3810, y: 3.3140, z: 0.5710 },
+  myfloor: {
+    id: 'myfloor',
+    name: 'My Floor',
+    path: '/myfloor.ksplat',
+    size: '2.50M Splats',
+    splatCount: '2,500,000 Splats',
+    fidelity: 'Photorealistic 3DGS',
+    rotation: { x: 3.07264, y: -0.00350, z: 0.10127 },
+    position: { x: -0.1993, y: 0.6451, z: 3.3727 },
     scale: { x: 1.0, y: 1.0, z: 1.0 },
     splatScale: 1.0,
     eyeHeight: 1.60,
-    cameraPos: { x: -0.6, y: 1.60, z: 1.4 },
-    cameraLook: { x: 0.1, y: 1.30, z: -0.6 },
-    splatAlphaRemovalThreshold: 2
-  },
-  room2: {
-    id: 'room2',
-    name: 'Guest Bedroom',
-    path: '/room2.splat',
-    fallbackPath: '/room2.ksplat',
-    size: '850k Splats',
-    splatCount: '850,000 Splats',
-    fidelity: 'Photorealistic 3DGS (Raw Uncompressed)',
-    rotation: { x: 2.7805, y: 0.0271, z: 0.0049 },
-    position: { x: -0.8690, y: 4.0210, z: -0.6940 },
-    scale: { x: 1.0, y: 1.0, z: 1.0 },
-    splatScale: 1.0,
-    eyeHeight: 1.60,
-    cameraPos: { x: 0.0, y: 1.60, z: -1.6 },
-    cameraLook: { x: 0.0, y: 1.25, z: 2.0 },
-    splatAlphaRemovalThreshold: 2
-  },
-  kitchen: {
-    id: 'kitchen',
-    name: 'Modular Kitchen',
-    path: '/kitchen.splat',
-    fallbackPath: '/kitchen.ksplat',
-    size: '850k Splats',
-    splatCount: '850,000 Splats',
-    fidelity: 'Photorealistic 3DGS (Raw Uncompressed)',
-    rotation: { x: 2.5600, y: 0.0, z: 0.0 },
-    position: { x: 0.0, y: 3.5000, z: 0.0 },
-    scale: { x: 1.0, y: 1.0, z: 1.0 },
-    splatScale: 1.0,
-    eyeHeight: 1.60,
-    cameraPos: { x: 0.0, y: 1.60, z: 1.5 },
-    cameraLook: { x: 0.0, y: 1.20, z: -2.0 },
+    cameraPos: { x: 0.0, y: 1.60, z: 2.0 },
+    cameraLook: { x: 0.0, y: 1.40, z: -2.0 },
     splatAlphaRemovalThreshold: 2
   }
 };
@@ -900,168 +848,24 @@ const ENV_POIS = {
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>'
     }
   ],
-  apartment: [
+  myfloor: [
     {
-      id: 'apt_hall',
-      title: 'Central Living Hall',
-      badge: 'HALL',
-      desc: 'Central open-plan living and dining hall anchoring all bedrooms, kitchen, and washroom entrances.',
-      pos: new THREE.Vector3(0.0, 0.8, 0.5),
-      color: 0xf59e0b,
+      id: 'myfloor_center',
+      title: 'Central Floor Concourse',
+      badge: 'CENTER',
+      desc: 'Central concourse of the full-floor 3D Gaussian Splat digital twin.',
+      pos: new THREE.Vector3(0.0, 0.8, 0.0),
+      color: 0x38bdf8,
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'
     },
     {
-      id: 'apt_room1',
-      title: 'Master Bedroom',
-      badge: 'BEDROOM',
-      desc: 'Spacious master bedroom with double bed, dressing wardrobe, and natural window lighting.',
-      pos: new THREE.Vector3(-3.3, 0.8, -0.9),
-      color: 0x3b82f6,
-      portalTarget: 'room1',
-      portalLabel: 'Enter Master Bedroom',
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
-    },
-    {
-      id: 'apt_room2',
-      title: 'Guest Bedroom',
-      badge: 'BEDROOM',
-      desc: 'Comfortable guest bedroom suite situated between Master Bedroom and Modular Kitchen.',
-      pos: new THREE.Vector3(-0.4, 0.8, -0.9),
+      id: 'myfloor_north',
+      title: 'North Wing',
+      badge: 'NORTH',
+      desc: 'North wing zone of the scanned floor digital twin.',
+      pos: new THREE.Vector3(0.0, 0.8, -3.5),
       color: 0x10b981,
-      portalTarget: 'room2',
-      portalLabel: 'Enter Guest Bedroom',
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
-    },
-    {
-      id: 'apt_kitchen',
-      title: 'Modular Kitchen',
-      badge: 'KITCHEN',
-      desc: 'Modern modular kitchen with induction hob, granite prep counter, and storage cabinets.',
-      pos: new THREE.Vector3(3.3, 0.8, -0.9),
-      color: 0xef4444,
-      portalTarget: 'kitchen',
-      portalLabel: 'Enter Modular Kitchen',
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>'
-    },
-    {
-      id: 'apt_dining',
-      title: 'Dining Area',
-      badge: 'DINING',
-      desc: 'Solid wood dining and work table suite with multi-person seating.',
-      pos: new THREE.Vector3(0.0, 0.8, 2.8),
-      color: 0xf59e0b,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>'
-    },
-    {
-      id: 'apt_washroom',
-      title: 'Toilet & Washroom',
-      badge: 'WASHROOM',
-      desc: 'Full-service modern toilet, washroom and shower area with ceramic vanity fixtures.',
-      pos: new THREE.Vector3(-2.5, 0.8, 2.0),
-      color: 0x06b6d4,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-1-.5C4.67 3 4 3.67 4 4.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4.5c0-.83-.67-1.5-1.5-1.5-.39 0-.77.16-1.04.43L15 6"></path></svg>'
-    }
-  ],
-  room1: [
-    {
-      id: 'room1_bed',
-      title: 'Master King Bed',
-      badge: 'BEDROOM',
-      desc: 'King size bed setup with ambient bedside lighting and plush headboard.',
-      pos: new THREE.Vector3(0.0, 0.8, -0.5),
-      color: 0x3b82f6,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
-    },
-    {
-      id: 'room1_wardrobe',
-      title: 'Dressing Wardrobe',
-      badge: 'STORAGE',
-      desc: 'Spacious full-height wardrobe storage with integrated dressing mirror.',
-      pos: new THREE.Vector3(1.2, 0.8, 0.8),
-      color: 0x8b5cf6,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>'
-    },
-    {
-      id: 'room1_window',
-      title: 'Master Window Bay',
-      badge: 'VIEW',
-      desc: 'Natural sunlight window opening with expansive outside views and fresh ventilation.',
-      pos: new THREE.Vector3(-1.2, 0.8, -1.0),
-      color: 0x10b981,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>'
-    },
-    {
-      id: 'room1_exit',
-      title: 'Exit to Living Hall',
-      badge: 'PORTAL',
-      desc: 'Walk through door to return to the executive apartment living hall.',
-      pos: new THREE.Vector3(0.0, 0.8, 2.3),
-      color: 0xec4899,
-      portalTarget: 'apartment',
-      portalLabel: 'Return to Living Hall',
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>'
-    }
-  ],
-  room2: [
-    {
-      id: 'room2_bed',
-      title: 'Guest Twin Bed',
-      badge: 'BEDROOM',
-      desc: 'Comfortable guest twin bed configuration with soft bedside reading lighting.',
-      pos: new THREE.Vector3(0.0, 0.8, -0.5),
-      color: 0x10b981,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>'
-    },
-    {
-      id: 'room2_desk',
-      title: 'Study & Work Console',
-      badge: 'STUDY',
-      desc: 'Ergonomic study desk with dedicated task lamp and charging hub.',
-      pos: new THREE.Vector3(1.0, 0.8, 0.5),
-      color: 0x06b6d4,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>'
-    },
-    {
-      id: 'room2_storage',
-      title: 'Luggage & Utility Unit',
-      badge: 'STORAGE',
-      desc: 'Dedicated storage rack for visitor luggage, wardrobe accessories, and gear.',
-      pos: new THREE.Vector3(-1.0, 0.8, 0.8),
-      color: 0xf59e0b,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>'
-    },
-    {
-      id: 'room2_exit',
-      title: 'Exit to Living Hall',
-      badge: 'PORTAL',
-      desc: 'Walk through door to return to the executive apartment living hall.',
-      pos: new THREE.Vector3(0.0, 0.8, 2.3),
-      color: 0xec4899,
-      portalTarget: 'apartment',
-      portalLabel: 'Return to Living Hall',
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>'
-    }
-  ],
-  kitchen: [
-    {
-      id: 'kitchen_exit',
-      title: 'Exit to Living Hall',
-      badge: 'PORTAL',
-      desc: 'Walk through door to return to the executive apartment living hall.',
-      pos: new THREE.Vector3(0.0, 0.8, 1.8),
-      color: 0xec4899,
-      portalTarget: 'apartment',
-      portalLabel: 'Return to Living Hall',
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>'
-    },
-    {
-      id: 'kitchen_counter',
-      title: 'Modular Prep Counter',
-      badge: 'KITCHEN',
-      desc: 'Granite preparation counter with induction hob and overhead cabinetry.',
-      pos: new THREE.Vector3(0.0, 0.8, -0.6),
-      color: 0xef4444,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>'
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
     }
   ],
   milano: [
@@ -1250,7 +1054,7 @@ function rebuildPois(envKey) {
   poiGroups.length = 0;
   poiClickableMeshes.length = 0;
 
-  const activePois = ENV_POIS[envKey] || ENV_POIS.apartment;
+  const activePois = ENV_POIS[envKey] || ENV_POIS.myfloor;
 
   activePois.forEach((poi, index) => {
     const group = new THREE.Group();
@@ -1334,7 +1138,7 @@ function hexToRgbString(num) {
 function updateDockWaypoints(envKey) {
   const waypointList = document.querySelector('.waypoint-list');
   if (!waypointList) return;
-  const activePois = ENV_POIS[envKey] || ENV_POIS.apartment;
+  const activePois = ENV_POIS[envKey] || ENV_POIS.myfloor;
 
   waypointList.innerHTML = activePois.map((poi) => {
     const rgb = hexToRgbString(poi.color);
@@ -1367,7 +1171,7 @@ function updateDockWaypoints(envKey) {
     card.addEventListener('dblclick', (e) => {
       e.stopPropagation();
       const poiId = card.getAttribute('data-poi');
-      const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
+      const activePois = ENV_POIS[currentEnv] || ENV_POIS.myfloor;
       const poi = activePois.find((p) => p.id === poiId);
       if (poi) flyToPoi(poi, 1.8);
     });
@@ -1411,18 +1215,14 @@ function showSceneLoader(envKey) {
     else if (envKey === 'studio') loaderTitle.textContent = 'STREAMING ULTRA-HD SPATIAL TWIN';
     else if (envKey === 'atrium') loaderTitle.textContent = 'STREAMING COMMERCIAL ATRIUM TWIN';
     else if (envKey === 'garden') loaderTitle.textContent = 'STREAMING SPATIAL COURTYARD TWIN';
-    else if (envKey === 'apartment') loaderTitle.textContent = 'STREAMING EXECUTIVE APARTMENT TWIN';
-    else if (envKey === 'room1') loaderTitle.textContent = 'STREAMING ROOM 1: MASTER BEDROOM';
-    else if (envKey === 'room2') loaderTitle.textContent = 'STREAMING ROOM 2: GUEST BEDROOM';
+    else if (envKey === 'myfloor') loaderTitle.textContent = 'STREAMING MY FLOOR DIGITAL TWIN';
   }
   if (loaderSub) {
     if (envKey === 'milano' || envKey === 'nailshop') loaderSub.textContent = 'Decompressing 2,477,578 photorealistic Gaussians & allocating WebGL VRAM...';
     else if (envKey === 'studio') loaderSub.textContent = 'Decompressing 1,130,000+ photorealistic Gaussians & allocating WebGL VRAM...';
     else if (envKey === 'atrium') loaderSub.textContent = 'Decompressing 1,734,000+ commercial concourse Gaussians & spatial zones...';
     else if (envKey === 'garden') loaderSub.textContent = 'Decompressing 3,135,000+ outdoor Gaussian splats & volumetric foliage...';
-    else if (envKey === 'apartment') loaderSub.textContent = 'Decompressing 1,834,497 photorealistic apartment Gaussians & spatial rooms...';
-    else if (envKey === 'room1') loaderSub.textContent = 'Decompressing 850,000 Master Bedroom Gaussians & spatial fixtures...';
-    else if (envKey === 'room2') loaderSub.textContent = 'Decompressing 850,000 Guest Bedroom Gaussians & spatial fixtures...';
+    else if (envKey === 'myfloor') loaderSub.textContent = 'Decompressing 2,500,000 photorealistic floor Gaussians & spatial zones...';
   }
   if (loaderBadge) {
     loaderBadge.textContent = `${config.size} BUFFER`;
@@ -1635,15 +1435,9 @@ function loadEnvironment(envKey, isInitial = false) {
 
   // Update Environment Button States
   const btnMilano = document.getElementById('btn-env-milano');
-  const btnApartment = document.getElementById('btn-env-apartment');
-  const btnRoom1 = document.getElementById('btn-env-room1');
-  const btnRoom2 = document.getElementById('btn-env-room2');
-  const btnKitchen = document.getElementById('btn-env-kitchen');
+  const btnMyFloor = document.getElementById('btn-env-myfloor');
   if (btnMilano) btnMilano.classList.toggle('active', canonicalEnv === 'milano');
-  if (btnApartment) btnApartment.classList.toggle('active', canonicalEnv === 'apartment');
-  if (btnRoom1) btnRoom1.classList.toggle('active', canonicalEnv === 'room1');
-  if (btnRoom2) btnRoom2.classList.toggle('active', canonicalEnv === 'room2');
-  if (btnKitchen) btnKitchen.classList.toggle('active', canonicalEnv === 'kitchen');
+  if (btnMyFloor) btnMyFloor.classList.toggle('active', canonicalEnv === 'myfloor');
 
   // Reposition camera & level horizon
   camera.position.set(config.cameraPos.x, config.cameraPos.y, config.cameraPos.z);
@@ -1681,10 +1475,7 @@ function loadEnvironment(envKey, isInitial = false) {
 
 // Environment Switcher Buttons
 const btnEnvMilano = document.getElementById('btn-env-milano');
-const btnEnvApartment = document.getElementById('btn-env-apartment');
-const btnEnvRoom1 = document.getElementById('btn-env-room1');
-const btnEnvRoom2 = document.getElementById('btn-env-room2');
-const btnEnvKitchen = document.getElementById('btn-env-kitchen');
+const btnEnvMyFloor = document.getElementById('btn-env-myfloor');
 
 if (btnEnvMilano) {
   btnEnvMilano.addEventListener('click', (e) => {
@@ -1693,38 +1484,17 @@ if (btnEnvMilano) {
   });
 }
 
-if (btnEnvApartment) {
-  btnEnvApartment.addEventListener('click', (e) => {
+if (btnEnvMyFloor) {
+  btnEnvMyFloor.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (currentEnv !== 'apartment') loadEnvironment('apartment');
+    if (currentEnv !== 'myfloor') loadEnvironment('myfloor');
   });
 }
 
-if (btnEnvRoom1) {
-  btnEnvRoom1.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (currentEnv !== 'room1') loadEnvironment('room1');
-  });
-}
-
-if (btnEnvRoom2) {
-  btnEnvRoom2.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (currentEnv !== 'room2') loadEnvironment('room2');
-  });
-}
-
-if (btnEnvKitchen) {
-  btnEnvKitchen.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (currentEnv !== 'kitchen') loadEnvironment('kitchen');
-  });
-}
-
-// Initial Environment Load (Starts with Executive Apartment twin by default, supports URL query param override)
+// Initial Environment Load (Starts with My Floor twin by default, supports URL query param override)
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 const envParam = urlParams ? (urlParams.get('env') || urlParams.get('scene') || urlParams.get('model')) : null;
-let initialEnv = 'apartment';
+let initialEnv = 'myfloor';
 if (envParam) {
   if (ENV_CONFIGS[envParam]) {
     initialEnv = envParam;
@@ -1943,76 +1713,7 @@ function toggleDeveloperMode() {
 // ==========================================
 // 7.5. 🚪 SEAMLESS SPATIAL DOORWAY PORTAL SYSTEM
 // ==========================================
-const DOORWAY_PORTALS = [
-  // --- From Apartment into Individual Scanned Rooms ---
-  {
-    id: 'portal_apt_to_room1',
-    fromEnv: 'apartment',
-    targetEnv: 'room1',
-    title: 'ENTER ROOM 1 (MASTER BEDROOM)',
-    sub: 'Tap or press [E] to step inside',
-    pos: new THREE.Vector3(-3.3, 0.8, -0.9),
-    triggerRadius: 1.3,
-    spawnPos: { x: -0.3, y: 1.60, z: 1.2 },
-    spawnLookAt: { x: 0.0, y: 1.20, z: -0.8 }
-  },
-  {
-    id: 'portal_apt_to_room2',
-    fromEnv: 'apartment',
-    targetEnv: 'room2',
-    title: 'ENTER ROOM 2 (GUEST BEDROOM)',
-    sub: 'Tap or press [E] to step inside',
-    pos: new THREE.Vector3(-0.4, 0.8, -0.9),
-    triggerRadius: 1.3,
-    spawnPos: { x: 0.0, y: 1.60, z: 1.2 },
-    spawnLookAt: { x: -0.3, y: 1.20, z: -0.8 }
-  },
-  {
-    id: 'portal_apt_to_kitchen',
-    fromEnv: 'apartment',
-    targetEnv: 'kitchen',
-    title: 'ENTER MODULAR KITCHEN',
-    sub: 'Tap or press [E] to step inside',
-    pos: new THREE.Vector3(3.3, 0.8, -0.9),
-    triggerRadius: 1.3,
-    spawnPos: { x: 0.0, y: 1.60, z: 1.2 },
-    spawnLookAt: { x: 0.0, y: 1.20, z: -0.8 }
-  },
-  // --- From Individual Scanned Rooms Back to Living Hall ---
-  {
-    id: 'portal_room1_to_apt',
-    fromEnv: 'room1',
-    targetEnv: 'apartment',
-    title: 'RETURN TO LIVING HALL',
-    sub: 'Tap or press [E] to step back into hall',
-    pos: new THREE.Vector3(-0.3, 0.8, 1.8),
-    triggerRadius: 1.6,
-    spawnPos: { x: -3.0, y: 1.60, z: -0.2 },
-    spawnLookAt: { x: 0.0, y: 1.40, z: 0.5 }
-  },
-  {
-    id: 'portal_room2_to_apt',
-    fromEnv: 'room2',
-    targetEnv: 'apartment',
-    title: 'RETURN TO LIVING HALL',
-    sub: 'Tap or press [E] to step back into hall',
-    pos: new THREE.Vector3(0.0, 0.8, 1.9),
-    triggerRadius: 1.6,
-    spawnPos: { x: -0.4, y: 1.60, z: -0.2 },
-    spawnLookAt: { x: 0.0, y: 1.40, z: 0.5 }
-  },
-  {
-    id: 'portal_kitchen_to_apt',
-    fromEnv: 'kitchen',
-    targetEnv: 'apartment',
-    title: 'RETURN TO LIVING HALL',
-    sub: 'Tap or press [E] to step back into hall',
-    pos: new THREE.Vector3(0.0, 0.8, 1.6),
-    triggerRadius: 1.6,
-    spawnPos: { x: 3.3, y: 1.60, z: -0.2 },
-    spawnLookAt: { x: 0.0, y: 1.40, z: 0.5 }
-  }
-];
+const DOORWAY_PORTALS = [];
 
 let activeNearbyPortal = null;
 let isPortalTransitioning = false;
@@ -2297,7 +1998,7 @@ function handleDestinationReached() {
 }
 
 function selectPoi(poiId) {
-  const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
+  const activePois = ENV_POIS[currentEnv] || ENV_POIS.myfloor;
   const poi = activePois.find((p) => p.id === poiId);
   if (!poi) return;
 
@@ -2419,7 +2120,7 @@ document.querySelectorAll('.waypoint-card').forEach((card) => {
   card.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     const poiId = card.getAttribute('data-poi');
-    const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
+    const activePois = ENV_POIS[currentEnv] || ENV_POIS.myfloor;
     const poi = activePois.find((p) => p.id === poiId);
     if (poi) flyToPoi(poi, 1.8);
   });
@@ -2472,7 +2173,7 @@ if (mapsSearchInput) {
       const firstId = filterWaypoints(mapsSearchInput.value);
       if (firstId) {
         selectPoi(firstId);
-        const activePois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
+        const activePois = ENV_POIS[currentEnv] || ENV_POIS.myfloor;
         const p = activePois.find((x) => x.id === firstId);
         if (p) camera.lookAt(p.pos.x, EYE_HEIGHT, p.pos.z);
         mapsSearchInput.blur();
@@ -2637,7 +2338,7 @@ blueprintModal = new BlueprintModal({
   getPlayerState: () => ({
     camera,
     currentEnv,
-    pois: ENV_POIS[currentEnv] || ENV_POIS.apartment,
+    pois: ENV_POIS[currentEnv] || ENV_POIS.myfloor,
     currentNavSmoothPoints,
     activeTargetPoi
   })
@@ -2702,14 +2403,14 @@ const TOUR_PATHS = {
     new THREE.Vector3(-0.2, 2.6, 3.2),
     new THREE.Vector3(0.2, 2.4, 3.8)
   ],
-  apartment: [
-    new THREE.Vector3(0.0, 1.6, 2.0),
+  myfloor: [
+    new THREE.Vector3(0.0, 1.6, 2.5),
     new THREE.Vector3(1.8, 1.6, 1.2),
-    new THREE.Vector3(1.6, 1.5, -1.6),
-    new THREE.Vector3(0.0, 1.5, -2.2),
-    new THREE.Vector3(-1.6, 1.6, -1.5),
-    new THREE.Vector3(-1.8, 1.6, 1.0),
-    new THREE.Vector3(0.0, 1.6, 2.0)
+    new THREE.Vector3(1.8, 1.6, -2.0),
+    new THREE.Vector3(0.0, 1.6, -3.2),
+    new THREE.Vector3(-1.8, 1.6, -2.0),
+    new THREE.Vector3(-1.8, 1.6, 1.2),
+    new THREE.Vector3(0.0, 1.6, 2.5)
   ],
   milano: [
     new THREE.Vector3(-0.5, 1.6, 0.2),
@@ -2723,7 +2424,7 @@ const TOUR_PATHS = {
 };
 
 function getTourCurveForEnv(envKey) {
-  const points = TOUR_PATHS[envKey] || TOUR_PATHS.apartment;
+  const points = TOUR_PATHS[envKey] || TOUR_PATHS.myfloor;
   return new THREE.CatmullRomCurve3(points, true, 'centripetal');
 }
 
@@ -2821,7 +2522,7 @@ function animate() {
   });
 
   // Update Dynamic Distances in Waypoint Dock
-  const currentPois = ENV_POIS[currentEnv] || ENV_POIS.apartment;
+  const currentPois = ENV_POIS[currentEnv] || ENV_POIS.myfloor;
   currentPois.forEach((poi) => {
     const distEl = document.querySelector(`[data-dist="${poi.id}"]`);
     if (distEl) {
@@ -2984,7 +2685,7 @@ function animate() {
 
     // Physical Obstacle Collision & Smooth Wall Sliding (AirVis Dual-Layer Mesh + Voxel Collision)
     const obstacles = ENV_OBSTACLES[currentEnv] || [];
-    const playerRadius = (currentEnv === 'room1' || currentEnv === 'room2' || currentEnv === 'kitchen') ? 0.18 : 0.28;
+    const playerRadius = 0.28;
 
     const isColliding = (px, pz) => {
       return checkPlayerCollision(px, pz, currentEnv, collisionEnabled, playerRadius);
@@ -3085,7 +2786,7 @@ function animate() {
       currentEnv,
       activeTargetPoi,
       currentNavSmoothPoints,
-      pois: ENV_POIS[currentEnv] || ENV_POIS.apartment,
+      pois: ENV_POIS[currentEnv] || ENV_POIS.myfloor,
       pinsVisible,
       collisionEnabled,
       isSprinting: moveState.sprint,

@@ -53,51 +53,14 @@ export const ROOM_BOUNDARIES = Object.freeze({
       { id: 'garden_door_n', name: 'North Arbor Gateway', minX: -2.2, maxX: 2.2, minZ: -5.6, maxZ: -5.0, open: true },
       { id: 'garden_door_s', name: 'South Promenade Gateway', minX: -2.2, maxX: 2.2, minZ: 5.0, maxZ: 5.6, open: true }
     ]  }),
-  apartment: Object.freeze({
-    id: 'apartment_shell',
-    name: 'Apartment Outer Perimeter',
-    minX: -6.0,
-    maxX: 6.0,
-    minZ: -5.0,
-    maxZ: 5.0,
-    doorways: [
-      { id: 'door_room1', name: 'Master Bedroom Door (Room 1)', minX: -3.8, maxX: -2.8, minZ: -1.4, maxZ: -0.4, open: true },
-      { id: 'door_room2', name: 'Guest Bedroom Door (Room 2)', minX: -1.0, maxX: 0.2, minZ: -1.4, maxZ: -0.4, open: true },
-      { id: 'door_kitchen', name: 'Modular Kitchen Door', minX: 2.8, maxX: 3.8, minZ: -1.4, maxZ: -0.4, open: true }
-    ]
-  }),
-  room1: Object.freeze({
-    id: 'room1_shell',
-    name: 'Master Bedroom Perimeter',
-    minX: -2.3,
-    maxX: 2.3,
-    minZ: -2.2,
-    maxZ: 2.2,
-    doorways: [
-      { id: 'room1_door_s', name: 'Exit to Living Hall', minX: -1.4, maxX: 0.8, minZ: 1.4, maxZ: 2.3, open: true }
-    ]
-  }),
-  room2: Object.freeze({
-    id: 'room2_shell',
-    name: 'Guest Bedroom Perimeter',
-    minX: -2.3,
-    maxX: 2.2,
-    minZ: -2.3,
-    maxZ: 2.3,
-    doorways: [
-      { id: 'room2_door_s', name: 'Exit to Living Hall', minX: -1.0, maxX: 1.0, minZ: 1.5, maxZ: 2.4, open: true }
-    ]
-  }),
-  kitchen: Object.freeze({
-    id: 'kitchen_shell',
-    name: 'Modular Kitchen Perimeter',
-    minX: -1.8,
-    maxX: 1.8,
-    minZ: -2.0,
-    maxZ: 2.0,
-    doorways: [
-      { id: 'kitchen_door_s', name: 'Exit to Living Hall', minX: -0.6, maxX: 0.6, minZ: 1.4, maxZ: 2.2, open: true }
-    ]
+  myfloor: Object.freeze({
+    id: 'myfloor_shell',
+    name: 'My Floor Perimeter',
+    minX: -4.5,
+    maxX: 5.5,
+    minZ: -6.5,
+    maxZ: 7.0,
+    doorways: []
   }),
   milano: Object.freeze({
     id: 'milano_shell',
@@ -440,154 +403,30 @@ export const ENV_OBSTACLES = Object.freeze({
       type: 'wall',
       desc: 'East perimeter stone retaining wall'
     }  ],
-  apartment: [
+  myfloor: [
     {
-      id: 'apt_living_sofa',
-      name: 'Living Hall Armchair Lounge',
-      minX: -0.55, maxX: 0.95, minZ: -0.70, maxZ: 1.30,
-      type: 'furniture', desc: 'Carved Living Hall Lounge Armchair & Sofa Ensemble'
+      id: 'myfloor_wall_n',
+      name: 'North Perimeter Wall',
+      minX: -4.6, maxX: 5.6, minZ: -6.6, maxZ: -6.3,
+      type: 'wall', desc: 'North floor boundary wall'
     },
     {
-      id: 'apt_dining_table',
-      name: 'Dining & Work Table Suite',
-      minX: -2.40, maxX: 2.40, minZ: 1.80, maxZ: 3.80,
-      type: 'furniture', desc: 'Solid Wood Dining & Work Table Suite'
-    }
-  ],
-  room1: [
-    // Physical Furniture Mesh Colliders (Relaxed Core Footprints for Free Walkability)
-    {
-      id: 'room1_king_bed',
-      name: 'Master King Bed',
-      minX: -0.60, maxX: 0.90, minZ: -1.40, maxZ: -0.10,
-      type: 'furniture', desc: 'Master King Bed Core Frame & Mattress'
+      id: 'myfloor_wall_s',
+      name: 'South Perimeter Wall',
+      minX: -4.6, maxX: 5.6, minZ: 6.8, maxZ: 7.1,
+      type: 'wall', desc: 'South floor boundary wall'
     },
     {
-      id: 'room1_dressing_wardrobe',
-      name: 'Dressing Wardrobe',
-      minX: -2.40, maxX: -1.90, minZ: -1.20, maxZ: 1.00,
-      type: 'furniture', desc: 'Full-Height Mirror Dressing Wardrobe'
+      id: 'myfloor_wall_w',
+      name: 'West Perimeter Wall',
+      minX: -4.6, maxX: -4.3, minZ: -6.6, maxZ: 7.1,
+      type: 'wall', desc: 'West floor boundary wall'
     },
     {
-      id: 'room1_foot_bench',
-      name: 'Foot Bench & Console',
-      minX: 0.10, maxX: 0.70, minZ: 0.15, maxZ: 0.45,
-      type: 'furniture', desc: 'Bed Foot Bench & Personal Gear Console'
-    },
-    // Perimeter Walls
-    {
-      id: 'room1_wall_n',
-      name: 'North Headboard Wall',
-      minX: -2.50, maxX: 2.50, minZ: -2.40, maxZ: -1.95,
-      type: 'wall', desc: 'Bedside North Wall'
-    },
-    {
-      id: 'room1_wall_e',
-      name: 'East Window Bay Wall',
-      minX: 2.15, maxX: 2.50, minZ: -2.40, maxZ: 2.20,
-      type: 'wall', desc: 'East Window Wall with Drapes'
-    },
-    {
-      id: 'room1_wall_w',
-      name: 'West Wardrobe Wall',
-      minX: -2.50, maxX: -2.15, minZ: -2.40, maxZ: 2.20,
-      type: 'wall', desc: 'West Partition Wall'
-    },
-    {
-      id: 'room1_wall_s_left',
-      name: 'South Entry Wall West',
-      minX: -2.50, maxX: -1.20, minZ: 1.95, maxZ: 2.30,
-      type: 'wall', desc: 'South Wall Left of Door'
-    },
-    {
-      id: 'room1_wall_s_right',
-      name: 'South Entry Wall East',
-      minX: 0.80, maxX: 2.50, minZ: 1.95, maxZ: 2.30,
-      type: 'wall', desc: 'South Wall Right of Door'
-    }
-  ],
-  room2: [
-    // Physical Furniture Mesh Colliders (Relaxed Core Footprints for Free Walkability)
-    {
-      id: 'room2_guest_bed',
-      name: 'Guest Twin Bed',
-      minX: 0.35, maxX: 1.45, minZ: 0.20, maxZ: 1.40,
-      type: 'furniture', desc: 'Guest Twin Bed with Floral Duvet'
-    },
-    {
-      id: 'room2_luggage_rack',
-      name: 'Luggage & Utility Unit',
-      minX: 0.40, maxX: 1.40, minZ: 1.55, maxZ: 1.95,
-      type: 'furniture', desc: 'Luggage Storage Rack & Utility Console'
-    },
-    {
-      id: 'room2_study_desk',
-      name: 'Study & Work Console',
-      minX: -2.40, maxX: -1.60, minZ: -2.00, maxZ: -0.80,
-      type: 'furniture', desc: 'Ergonomic Study Desk & Storage Unit'
-    },
-    // Perimeter Walls
-    {
-      id: 'room2_wall_n',
-      name: 'North Boundary Wall',
-      minX: -2.50, maxX: 2.40, minZ: -2.50, maxZ: -2.05,
-      type: 'wall', desc: 'North Perimeter Wall'
-    },
-    {
-      id: 'room2_wall_s_left',
-      name: 'South Entry Wall West',
-      minX: -2.50, maxX: -0.90, minZ: 2.10, maxZ: 2.45,
-      type: 'wall', desc: 'South Wall Left of Door'
-    },
-    {
-      id: 'room2_wall_s_right',
-      name: 'South Entry Wall East',
-      minX: 0.90, maxX: 2.40, minZ: 2.10, maxZ: 2.45,
-      type: 'wall', desc: 'South Wall Right of Door'
-    },
-    {
-      id: 'room2_wall_e',
-      name: 'East Boundary Wall',
-      minX: 1.85, maxX: 2.40, minZ: -2.50, maxZ: 2.30,
-      type: 'wall', desc: 'East Perimeter Wall'
-    },
-    {
-      id: 'room2_wall_w',
-      name: 'West Boundary Wall',
-      minX: -2.50, maxX: -2.15, minZ: -2.50, maxZ: 2.30,
-      type: 'wall', desc: 'West Partition Wall'
-    }
-  ],
-  kitchen: [
-    {
-      id: 'kitchen_prep_counter',
-      name: 'Modular Prep Counter',
-      minX: -1.80, maxX: -0.30, minZ: -1.80, maxZ: 0.50,
-      type: 'furniture', desc: 'Kitchen Prep Countertop & Storage'
-    },
-    {
-      id: 'kitchen_spice_rack',
-      name: 'Metal Utility Rack',
-      minX: -0.20, maxX: 0.50, minZ: -1.80, maxZ: -0.80,
-      type: 'furniture', desc: 'Metal Spice & Jar Utility Rack'
-    },
-    {
-      id: 'kitchen_wall_n',
-      name: 'North Tiled Wall',
-      minX: -1.80, maxX: 1.80, minZ: -2.00, maxZ: -1.60,
-      type: 'wall', desc: 'North Wall with Switchboard'
-    },
-    {
-      id: 'kitchen_wall_w',
-      name: 'West Cabinet Wall',
-      minX: -1.80, maxX: -1.40, minZ: -2.00, maxZ: 1.80,
-      type: 'wall', desc: 'West Kitchen Wall'
-    },
-    {
-      id: 'kitchen_wall_e',
-      name: 'East Partition Wall',
-      minX: 1.00, maxX: 1.60, minZ: -2.00, maxZ: 1.80,
-      type: 'wall', desc: 'East Doorway Wall'
+      id: 'myfloor_wall_e',
+      name: 'East Perimeter Wall',
+      minX: 5.3, maxX: 5.6, minZ: -6.6, maxZ: 7.1,
+      type: 'wall', desc: 'East floor boundary wall'
     }
   ],
   milano: [
@@ -644,10 +483,7 @@ export const INTERIOR_OBJECTS = Object.freeze({
   studio: Object.freeze(ENV_OBSTACLES.studio.filter(o => o.type !== 'wall')),
   atrium: Object.freeze(ENV_OBSTACLES.atrium.filter(o => o.type !== 'wall')),
   garden: Object.freeze(ENV_OBSTACLES.garden.filter(o => o.type !== 'wall')),
-  apartment: Object.freeze((ENV_OBSTACLES.apartment || []).filter(o => o.type !== 'wall')),
-  room1: Object.freeze((ENV_OBSTACLES.room1 || []).filter(o => o.type !== 'wall')),
-  room2: Object.freeze((ENV_OBSTACLES.room2 || []).filter(o => o.type !== 'wall')),
-  kitchen: Object.freeze((ENV_OBSTACLES.kitchen || []).filter(o => o.type !== 'wall')),
+  myfloor: Object.freeze((ENV_OBSTACLES.myfloor || []).filter(o => o.type !== 'wall')),
   milano: Object.freeze((ENV_OBSTACLES.milano || []).filter(o => o.type !== 'wall'))
 });
 
@@ -686,29 +522,9 @@ export const POI_APPROACH_POINTS = Object.freeze({
   garden_weather_hub: Object.freeze({ x: 1.40, z: 2.16 }),  // 0.16m south of sensor mast, 0.36m clearance from Central Seating
   garden_solar_bench: Object.freeze({ x: -2.16, z: 0.90 }), // 0.56m west of solar canopy, 0.36m clearance from Central Seating
 
-  // --- Executive Apartment (7 POIs) ---
-  apt_hall: Object.freeze({ x: 0.00, z: 0.50 }),
-  apt_room1: Object.freeze({ x: -3.30, z: -0.50 }),
-  apt_room2: Object.freeze({ x: -0.40, z: -0.50 }),
-  apt_kitchen: Object.freeze({ x: 3.30, z: -0.50 }),
-  apt_dining: Object.freeze({ x: 0.00, z: 2.50 }),
-  apt_washroom: Object.freeze({ x: -2.50, z: 1.80 }),
-
-  // --- Master Bedroom Room 1 (4 POIs) ---
-  room1_bed: Object.freeze({ x: -0.80, z: -0.70 }),
-  room1_wardrobe: Object.freeze({ x: -1.50, z: 0.00 }),
-  room1_window: Object.freeze({ x: 1.40, z: -0.50 }),
-  room1_exit: Object.freeze({ x: -0.30, z: 1.50 }),
-
-  // --- Guest Bedroom Room 2 (4 POIs) ---
-  room2_bed: Object.freeze({ x: -0.40, z: 0.80 }),
-  room2_desk: Object.freeze({ x: -1.20, z: -1.20 }),
-  room2_storage: Object.freeze({ x: -0.40, z: 1.60 }),
-  room2_exit: Object.freeze({ x: 0.00, z: 1.60 }),
-
-  // --- Modular Kitchen (2 POIs) ---
-  kitchen_counter: Object.freeze({ x: 0.00, z: -0.50 }),
-  kitchen_exit: Object.freeze({ x: 0.00, z: 1.50 }),
+  // --- My Floor (2 POIs) ---
+  myfloor_center: Object.freeze({ x: 0.00, z: 0.00 }),
+  myfloor_north: Object.freeze({ x: 0.00, z: -3.50 }),
 
   // --- Milano Nail Shop (6 POIs) ---
   milano_reception: Object.freeze({ x: -2.60, z: 0.60 }),
@@ -726,10 +542,7 @@ export const ENVIRONMENT_WALKABLE_BOUNDS = Object.freeze({
   studio: Object.freeze({ minX: -3.0, maxX: 3.0, minZ: -3.0, maxZ: 3.5 }),
   atrium: Object.freeze({ minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 }),
   garden: Object.freeze({ minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 }),
-  apartment: Object.freeze({ minX: -5.5, maxX: 5.5, minZ: -4.6, maxZ: 4.6 }),
-  room1: Object.freeze({ minX: -2.10, maxX: 2.10, minZ: -1.90, maxZ: 1.90 }),
-  room2: Object.freeze({ minX: -2.10, maxX: 1.80, minZ: -2.00, maxZ: 2.05 }),
-  kitchen: Object.freeze({ minX: -1.5, maxX: 1.4, minZ: -1.6, maxZ: 1.6 }),
+  myfloor: Object.freeze({ minX: -4.2, maxX: 5.2, minZ: -6.2, maxZ: 6.7 }),
   milano: Object.freeze({ minX: -3.6, maxX: 3.2, minZ: -1.8, maxZ: 1.4 })
 });
 
