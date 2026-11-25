@@ -43,7 +43,7 @@ import {
 import { MinimapRenderer, MINIMAP_STAGES } from './ui/minimapRenderer.js';
 import { BlueprintModal } from './ui/blueprintModal.js';
 import { getFloorPlan } from './data/floorplans.js';
-import { createEnvironmentCollisionMesh, checkPlayerCollision } from './navigation/voxelCollider.js';
+import { createEnvironmentCollisionMesh, checkPlayerCollision, getAirVisColliderState, getColliderGroundY } from './navigation/voxelCollider.js';
 
 // ==========================================
 // 1. SCENE & CANVAS SETUP
@@ -711,8 +711,8 @@ const ENV_CONFIGS = {
     scale: { x: 1.0, y: 1.0, z: 1.0 },
     splatScale: 1.0,
     eyeHeight: 1.60,
-    cameraPos: { x: 0.0, y: 1.60, z: 2.0 },
-    cameraLook: { x: 0.0, y: 1.40, z: -2.0 },
+    cameraPos: { x: -1.0, y: 1.60, z: 4.2 },
+    cameraLook: { x: 0.0, y: 1.40, z: 0.0 },
     splatAlphaRemovalThreshold: 1
   }
 };
@@ -2825,7 +2825,10 @@ if (typeof window !== 'undefined') {
     selectPoi,
     triggerPortalTeleport,
     get minimapRenderer() { return minimapRenderer; },
-    get blueprintModal() { return blueprintModal; }
+    get blueprintModal() { return blueprintModal; },
+    getAirVisColliderState,
+    getColliderGroundY,
+    checkPlayerCollision
   };
   window.camera = camera;
   window.ENV_CONFIGS = ENV_CONFIGS;

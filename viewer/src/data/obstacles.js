@@ -427,6 +427,37 @@ export const ENV_OBSTACLES = Object.freeze({
       name: 'East Perimeter Wall',
       minX: 5.3, maxX: 5.6, minZ: -6.6, maxZ: 7.1,
       type: 'wall', desc: 'East floor boundary wall'
+    },
+    // AirVis Extracted Interior Solid Clusters
+    {
+      id: 'myfloor_airvis_ne_wing',
+      name: 'North-East Structural Block',
+      minX: 1.64, maxX: 5.30, minZ: -6.30, maxZ: -2.13,
+      type: 'furniture', desc: 'AirVis extracted interior wing structure'
+    },
+    {
+      id: 'myfloor_airvis_east_partition',
+      name: 'East Interior Partition',
+      minX: 0.39, maxX: 1.60, minZ: -2.89, maxZ: -0.63,
+      type: 'furniture', desc: 'AirVis extracted central partition wall'
+    },
+    {
+      id: 'myfloor_airvis_center_island',
+      name: 'Center Hall Furniture Block',
+      minX: 0.40, maxX: 1.35, minZ: 0.27, maxZ: 1.37,
+      type: 'furniture', desc: 'AirVis extracted center floor furniture'
+    },
+    {
+      id: 'myfloor_airvis_west_lounge',
+      name: 'West Bed & Seating Unit',
+      minX: -4.02, maxX: -3.16, minZ: -0.11, maxZ: 1.67,
+      type: 'furniture', desc: 'AirVis extracted west bedroom furniture'
+    },
+    {
+      id: 'myfloor_airvis_south_seating',
+      name: 'South Lounge Furniture',
+      minX: -2.52, maxX: -1.66, minZ: 2.68, maxZ: 3.82,
+      type: 'furniture', desc: 'AirVis extracted south seating block'
     }
   ],
   milano: [

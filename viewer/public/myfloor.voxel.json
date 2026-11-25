@@ -1,0 +1,49 @@
+{
+  "version": "1.1",
+  "asset": {
+    "generator": "AirVisCollisionMaker/outlier-trim-v1"
+  },
+  "gridBounds": {
+    "min": [
+      -68.6989975,
+      -66.5851822,
+      -65.5282745
+    ],
+    "max": [
+      68.6989975,
+      70.8128128,
+      71.8697205
+    ]
+  },
+  "sceneBounds": {
+    "min": [
+      -69.2016907,
+      -67.8122101,
+      -66.3340607
+    ],
+    "max": [
+      69.4473801,
+      71.5684586,
+      72.6282196
+    ]
+  },
+  "voxelResolution": 0.2642269,
+  "leafSize": 4,
+  "treeDepth": 8,
+  "numInteriorNodes": 14672,
+  "numMixedLeaves": 39337,
+  "nodeCount": 79013,
+  "leafDataCount": 78674,
+  "worldTransform": {
+    "rotation": {
+      "x": 3.07264,
+      "y": -0.0035,
+      "z": 0.10127
+    },
+    "position": {
+      "x": -0.1993,
+      "y": 0.6451,
+      "z": 3.3727
+    }
+  }
+}
