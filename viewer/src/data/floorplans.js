@@ -14,6 +14,82 @@
  * ground surfaces and Swept-AABB collision boundaries (`ENV_OBSTACLES` & `ROOM_BOUNDARIES`).
  */
 
+const MYFLOOR_ANGLE = (22.5 * Math.PI) / 180;
+const MYFLOOR_COS = Math.cos(MYFLOOR_ANGLE);
+const MYFLOOR_SIN = Math.sin(MYFLOOR_ANGLE);
+
+function uvPoint(u, v) {
+  return {
+    x: Math.round((u * MYFLOOR_COS + v * MYFLOOR_SIN) * 1000) / 1000,
+    z: Math.round((-u * MYFLOOR_SIN + v * MYFLOOR_COS) * 1000) / 1000
+  };
+}
+
+function makeRotatedZone({ id, name, badge, color, fillColor, strokeColor, uMin, uMax, vMin, vMax, labelU, labelV, desc }) {
+  const polygon = [
+    uvPoint(uMin, vMin),
+    uvPoint(uMax, vMin),
+    uvPoint(uMax, vMax),
+    uvPoint(uMin, vMax)
+  ];
+  const center = uvPoint((uMin + uMax) / 2, (vMin + vMax) / 2);
+  const labelPos = uvPoint(labelU ?? (uMin + uMax) / 2, labelV ?? (vMin + vMax) / 2);
+  const xs = polygon.map(p => p.x);
+  const zs = polygon.map(p => p.z);
+  return {
+    id,
+    name,
+    badge,
+    color,
+    fillColor,
+    strokeColor,
+    bounds: {
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minZ: Math.min(...zs),
+      maxZ: Math.max(...zs)
+    },
+    obb: {
+      cx: center.x,
+      cz: center.z,
+      halfW: (uMax - uMin) / 2,
+      halfD: (vMax - vMin) / 2,
+      angle: MYFLOOR_ANGLE
+    },
+    labelPos,
+    polygon,
+    desc
+  };
+}
+
+function makeRotatedFurniture({ id, name, uMin, uMax, vMin, vMax, color }) {
+  const center = uvPoint((uMin + uMax) / 2, (vMin + vMax) / 2);
+  const halfW = (uMax - uMin) / 2;
+  const halfD = (vMax - vMin) / 2;
+  const extX = Math.abs(halfW * MYFLOOR_COS) + Math.abs(halfD * MYFLOOR_SIN);
+  const extZ = Math.abs(halfW * MYFLOOR_SIN) + Math.abs(halfD * MYFLOOR_COS);
+  return {
+    id,
+    name,
+    cx: center.x,
+    cz: center.z,
+    halfW,
+    halfD,
+    angle: MYFLOOR_ANGLE,
+    minX: Math.round((center.x - extX) * 1000) / 1000,
+    maxX: Math.round((center.x + extX) * 1000) / 1000,
+    minZ: Math.round((center.z - extZ) * 1000) / 1000,
+    maxZ: Math.round((center.z + extZ) * 1000) / 1000,
+    color
+  };
+}
+
+function makeRotatedWall(u1, v1, u2, v2, thickness = 0.16, type = 'outer') {
+  const p1 = uvPoint(u1, v1);
+  const p2 = uvPoint(u2, v2);
+  return { x1: p1.x, z1: p1.z, x2: p2.x, z2: p2.z, thickness, type };
+}
+
 export const FLOOR_PLANS = {
   milano: {
     id: 'milano',
@@ -108,29 +184,128 @@ export const FLOOR_PLANS = {
   myfloor: {
     id: 'myfloor',
     name: 'My Floor',
-    title: 'Architectural Blueprint — My Floor',
-    bounds: { minX: -4.5, maxX: 5.5, minZ: -6.5, maxZ: 7.0 },
+    title: 'Architectural Blueprint — My Floor (22.5° Aligned)',
+    bounds: { minX: -6.0, maxX: 6.8, minZ: -7.5, maxZ: 7.8 },
     origin: { x: 0, z: 0 },
     zones: [
-      {
-        id: 'zone_myfloor_main',
-        name: 'Main Floor Concourse',
-        badge: 'FLOOR',
+      makeRotatedZone({
+        id: 'zone_myfloor_foyer',
+        name: 'South Entry Foyer',
+        badge: 'ENTRY',
+        color: '#ec4899',
+        fillColor: 'rgba(236, 72, 153, 0.14)',
+        strokeColor: 'rgba(236, 72, 153, 0.55)',
+        uMin: -3.30, uMax: 3.60, vMin: 3.80, vMax: 6.50,
+        labelU: 0.30, labelV: 4.85,
+        desc: 'South entry foyer with red metal grilled gate, almirah wardrobe, and rolling cabinet.'
+      }),
+      makeRotatedZone({
+        id: 'zone_myfloor_living',
+        name: 'West Living & Study',
+        badge: 'LIVING',
+        color: '#3b82f6',
+        fillColor: 'rgba(59, 130, 246, 0.14)',
+        strokeColor: 'rgba(59, 130, 246, 0.55)',
+        uMin: -5.00, uMax: -2.40, vMin: 0.55, vMax: 5.70,
+        labelU: -3.70, labelV: 2.55,
+        desc: 'Green wooden sofa/diwan, study desk, and brown swivel office chair.'
+      }),
+      makeRotatedZone({
+        id: 'zone_myfloor_bedroom_w',
+        name: 'West Bedroom Wing',
+        badge: 'BEDROOM W',
+        color: '#6366f1',
+        fillColor: 'rgba(99, 102, 241, 0.14)',
+        strokeColor: 'rgba(99, 102, 241, 0.55)',
+        uMin: -5.00, uMax: -2.40, vMin: -3.50, vMax: 0.55,
+        labelU: -3.75, labelV: -2.20,
+        desc: 'Large wooden bed and beige-curtained steel storage rack.'
+      }),
+      makeRotatedZone({
+        id: 'zone_myfloor_concourse',
+        name: 'Central Dining & Aisle',
+        badge: 'CONCOURSE',
         color: '#38bdf8',
-        fillColor: 'rgba(56, 189, 248, 0.16)',
-        strokeColor: 'rgba(56, 189, 248, 0.60)',
-        bounds: { minX: -4.3, maxX: 5.3, minZ: -6.2, maxZ: 6.7 },
-        desc: 'Primary 1:1 full-floor 3D Gaussian Splat digital twin.'
-      }
+        fillColor: 'rgba(56, 189, 248, 0.15)',
+        strokeColor: 'rgba(56, 189, 248, 0.58)',
+        uMin: -2.40, uMax: 1.05, vMin: -2.90, vMax: 3.80,
+        labelU: -1.45, labelV: 2.35,
+        desc: 'Primary 1.6m N–S central aisle, green armchair, and central dining table.'
+      }),
+      makeRotatedZone({
+        id: 'zone_myfloor_east',
+        name: 'East Sleeping & SE Alcove',
+        badge: 'EAST WING',
+        color: '#8b5cf6',
+        fillColor: 'rgba(139, 92, 246, 0.14)',
+        strokeColor: 'rgba(139, 92, 246, 0.55)',
+        uMin: 1.05, uMax: 4.50, vMin: 0.35, vMax: 5.25,
+        labelU: 2.55, labelV: 4.55,
+        desc: 'Metal-frame bed, blanket shelf, secondary armchair, and Viva door landing.'
+      }),
+      makeRotatedZone({
+        id: 'zone_myfloor_washbasin',
+        name: 'NW Washbasin Alcove',
+        badge: 'UTILITY',
+        color: '#06b6d4',
+        fillColor: 'rgba(6, 182, 212, 0.15)',
+        strokeColor: 'rgba(6, 182, 212, 0.55)',
+        uMin: -2.80, uMax: -0.55, vMin: -6.70, vMax: -3.00,
+        labelU: -0.95, labelV: -5.15,
+        desc: 'Pedestal washbasin sink, RO water purifier, water-jug stool, and blue mat.'
+      }),
+      makeRotatedZone({
+        id: 'zone_myfloor_kitchen',
+        name: 'North-East Kitchen',
+        badge: 'KITCHEN',
+        color: '#f59e0b',
+        fillColor: 'rgba(245, 158, 11, 0.15)',
+        strokeColor: 'rgba(245, 158, 11, 0.55)',
+        uMin: -0.55, uMax: 2.75, vMin: -6.70, vMax: -2.90,
+        labelU: 0.45, labelV: -4.05,
+        desc: 'L-shaped black granite counters, gas stove, spice rack, vegetable rack, and blue fridge.'
+      })
     ],
     walls: [
-      { x1: -4.5, z1: -6.5, x2: 5.5, z2: -6.5, thickness: 0.16, type: 'outer' },
-      { x1: 5.5, z1: -6.5, x2: 5.5, z2: 7.0, thickness: 0.16, type: 'outer' },
-      { x1: 5.5, z1: 7.0, x2: -4.5, z2: 7.0, thickness: 0.16, type: 'outer' },
-      { x1: -4.5, z1: 7.0, x2: -4.5, z2: -6.5, thickness: 0.16, type: 'outer' }
+      // Outer 22.5°-aligned Perimeter Shell
+      makeRotatedWall(-2.90, -6.90, 2.80, -6.90, 0.18, 'outer'), // North Wall
+      makeRotatedWall(2.80, -6.90, 2.80, 0.40, 0.18, 'outer'),   // NE Kitchen East Wall
+      makeRotatedWall(2.80, 0.40, 4.60, 0.40, 0.18, 'outer'),    // East Metal-Bed Step
+      makeRotatedWall(4.60, 0.40, 4.60, 6.70, 0.18, 'outer'),    // SE Alcove East Wall
+      makeRotatedWall(4.60, 6.70, -5.10, 6.70, 0.18, 'outer'),   // South Entry Wall
+      makeRotatedWall(-5.10, 6.70, -5.10, -3.50, 0.18, 'outer'), // West Living/Bedroom Wall
+      makeRotatedWall(-5.10, -3.50, -2.90, -3.50, 0.18, 'outer'),// NW Step Partition
+      makeRotatedWall(-2.90, -3.50, -2.90, -6.90, 0.18, 'outer'),// NW Alcove West Wall
+      // Interior Structural Column
+      makeRotatedWall(1.05, -1.75, 1.95, -1.75, 0.12, 'inner'),
+      makeRotatedWall(1.95, -1.75, 1.95, -0.45, 0.12, 'inner'),
+      makeRotatedWall(1.95, -0.45, 1.05, -0.45, 0.12, 'inner'),
+      makeRotatedWall(1.05, -0.45, 1.05, -1.75, 0.12, 'inner')
     ],
-    openings: [],
-    furniture: []
+    openings: [
+      { id: 'myfloor_red_gate', name: 'Red Metal Grilled Entrance', ...makeRotatedWall(0.20, 6.65, 1.30, 6.65, 0.10, 'entrance'), type: 'entrance' },
+      { id: 'myfloor_viva_door', name: 'SE Viva Door', ...makeRotatedWall(4.55, 4.20, 4.55, 5.40, 0.10, 'entrance'), type: 'entrance' },
+      { id: 'myfloor_nw_curtains', name: 'NW Brown-Gold Curtained Opening', ...makeRotatedWall(-2.60, -6.85, -0.60, -6.85, 0.10, 'window'), type: 'window' }
+    ],
+    furniture: [
+      makeRotatedFurniture({ id: 'myfloor_wooden_bed', name: 'Wooden Bed', uMin: -5.10, uMax: -2.45, vMin: -2.65, vMax: 0.55, color: '#6366f1' }),
+      makeRotatedFurniture({ id: 'myfloor_curtain_rack', name: 'Storage Rack', uMin: -5.10, uMax: -2.45, vMin: -3.50, vMax: -2.65, color: '#94a3b8' }),
+      makeRotatedFurniture({ id: 'myfloor_study_desk', name: 'Study Desk', uMin: -4.95, uMax: -2.45, vMin: 0.55, vMax: 2.45, color: '#3b82f6' }),
+      makeRotatedFurniture({ id: 'myfloor_sw_sofa', name: 'Green Sofa', uMin: -4.90, uMax: -2.95, vMin: 2.45, vMax: 5.70, color: '#10b981' }),
+      makeRotatedFurniture({ id: 'myfloor_south_wardrobe', name: 'Wardrobe', uMin: -3.30, uMax: -1.45, vMin: 5.65, vMax: 6.65, color: '#ec4899' }),
+      makeRotatedFurniture({ id: 'myfloor_south_cabinet', name: 'Cabinet', uMin: -1.45, uMax: -0.25, vMin: 5.65, vMax: 6.55, color: '#f59e0b' }),
+      makeRotatedFurniture({ id: 'myfloor_se_tv_cabinet', name: 'TV Cabinet', uMin: 1.55, uMax: 3.65, vMin: 5.25, vMax: 6.55, color: '#f59e0b' }),
+      makeRotatedFurniture({ id: 'myfloor_green_armchair', name: 'Armchair', uMin: -0.85, uMax: 0.65, vMin: -0.20, vMax: 1.05, color: '#10b981' }),
+      makeRotatedFurniture({ id: 'myfloor_dining_table', name: 'Dining Set', uMin: -0.85, uMax: 0.95, vMin: -2.85, vMax: -0.20, color: '#38bdf8' }),
+      makeRotatedFurniture({ id: 'myfloor_east_bed', name: 'Metal Bed', uMin: 0.65, uMax: 3.80, vMin: 0.35, vMax: 3.85, color: '#8b5cf6' }),
+      makeRotatedFurniture({ id: 'myfloor_se_alcove_furniture', name: 'Blanket Shelf', uMin: 3.65, uMax: 4.55, vMin: 0.50, vMax: 3.85, color: '#a855f7' }),
+      makeRotatedFurniture({ id: 'myfloor_east_pillar', name: 'Pillar', uMin: 0.95, uMax: 1.95, vMin: -1.75, vMax: -0.45, color: '#64748b' }),
+      makeRotatedFurniture({ id: 'myfloor_blue_fridge', name: 'Fridge', uMin: 0.95, uMax: 2.65, vMin: -3.35, vMax: -1.65, color: '#3b82f6' }),
+      makeRotatedFurniture({ id: 'myfloor_kitchen_ne_counter', name: 'Stove Counter', uMin: 1.45, uMax: 2.80, vMin: -6.70, vMax: -3.35, color: '#f59e0b' }),
+      makeRotatedFurniture({ id: 'myfloor_kitchen_n_counter', name: 'North Counter', uMin: -0.45, uMax: 2.80, vMin: -6.95, vMax: -5.65, color: '#f59e0b' }),
+      makeRotatedFurniture({ id: 'myfloor_washbasin_sink', name: 'Sink & RO', uMin: -2.95, uMax: -1.95, vMin: -6.70, vMax: -4.85, color: '#06b6d4' }),
+      makeRotatedFurniture({ id: 'myfloor_washbasin_stool', name: 'Water Jug', uMin: -2.90, uMax: -2.00, vMin: -4.85, vMax: -3.50, color: '#06b6d4' })
+    ]
   }
 };
 
@@ -155,9 +330,21 @@ export function getZoneAtPoint(x, z, envKey = 'myfloor') {
   if (!plan || !plan.zones) return null;
   for (let i = 0; i < plan.zones.length; i++) {
     const zDef = plan.zones[i];
-    const b = zDef.bounds;
-    if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) {
-      return zDef;
+    if (zDef.obb) {
+      const c = Math.cos(zDef.obb.angle);
+      const s = Math.sin(zDef.obb.angle);
+      const dx = x - zDef.obb.cx;
+      const dz = z - zDef.obb.cz;
+      const lu = dx * c - dz * s;
+      const lv = dx * s + dz * c;
+      if (Math.abs(lu) <= zDef.obb.halfW && Math.abs(lv) <= zDef.obb.halfD) {
+        return zDef;
+      }
+    } else {
+      const b = zDef.bounds;
+      if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) {
+        return zDef;
+      }
     }
   }
   return null;

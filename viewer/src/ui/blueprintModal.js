@@ -235,10 +235,23 @@ export class BlueprintModal {
     // Check zones
     if (floorPlan.zones) {
       for (const z of floorPlan.zones) {
-        const b = z.bounds;
-        if (world.x >= b.minX && world.x <= b.maxX && world.z >= b.minZ && world.z <= b.maxZ) {
-          hit = { type: 'zone', item: z };
-          break;
+        if (z.obb) {
+          const c = Math.cos(z.obb.angle);
+          const s = Math.sin(z.obb.angle);
+          const dx = world.x - z.obb.cx;
+          const dz = world.z - z.obb.cz;
+          const lu = dx * c - dz * s;
+          const lv = dx * s + dz * c;
+          if (Math.abs(lu) <= z.obb.halfW && Math.abs(lv) <= z.obb.halfD) {
+            hit = { type: 'zone', item: z };
+            break;
+          }
+        } else {
+          const b = z.bounds;
+          if (world.x >= b.minX && world.x <= b.maxX && world.z >= b.minZ && world.z <= b.maxZ) {
+            hit = { type: 'zone', item: z };
+            break;
+          }
         }
       }
     }
@@ -275,16 +288,29 @@ export class BlueprintModal {
     // 2. Check room zones
     if (!hit && floorPlan.zones) {
       for (const z of floorPlan.zones) {
-        const b = z.bounds;
-        if (world.x >= b.minX && world.x <= b.maxX && world.z >= b.minZ && world.z <= b.maxZ) {
-          const centerPos = { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 };
-          hit = {
-            type: 'zone',
-            item: z,
-            x: centerPos.x,
-            z: centerPos.z
-          };
-          break;
+        if (z.obb) {
+          const c = Math.cos(z.obb.angle);
+          const s = Math.sin(z.obb.angle);
+          const dx = world.x - z.obb.cx;
+          const dz = world.z - z.obb.cz;
+          const lu = dx * c - dz * s;
+          const lv = dx * s + dz * c;
+          if (Math.abs(lu) <= z.obb.halfW && Math.abs(lv) <= z.obb.halfD) {
+            hit = { type: 'zone', item: z, x: z.obb.cx, z: z.obb.cz };
+            break;
+          }
+        } else {
+          const b = z.bounds;
+          if (world.x >= b.minX && world.x <= b.maxX && world.z >= b.minZ && world.z <= b.maxZ) {
+            const centerPos = { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 };
+            hit = {
+              type: 'zone',
+              item: z,
+              x: centerPos.x,
+              z: centerPos.z
+            };
+            break;
+          }
         }
       }
     }
@@ -381,55 +407,108 @@ export class BlueprintModal {
     // 2. Functional Room Zones
     if (floorPlan.zones) {
       floorPlan.zones.forEach((z) => {
-        const p1 = this.worldToCanvas(z.bounds.minX, z.bounds.minZ);
-        const p2 = this.worldToCanvas(z.bounds.maxX, z.bounds.maxZ);
-        const zw = p2.x - p1.x;
-        const zh = p2.y - p1.y;
-
         const isHovered = this.hoveredItem?.item?.id === z.id;
         const isSelected = this.selectedItem?.item?.id === z.id;
 
-        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.28)' : (isHovered ? 'rgba(56, 189, 248, 0.22)' : z.fillColor);
-        ctx.fillRect(p1.x, p1.y, zw, zh);
+        if (z.polygon && z.polygon.length >= 3) {
+          ctx.beginPath();
+          z.polygon.forEach((pt, idx) => {
+            const cp = this.worldToCanvas(pt.x, pt.z);
+            if (idx === 0) ctx.moveTo(cp.x, cp.y);
+            else ctx.lineTo(cp.x, cp.y);
+          });
+          ctx.closePath();
 
-        ctx.strokeStyle = isSelected ? '#38bdf8' : (isHovered ? 'rgba(56, 189, 248, 0.85)' : z.strokeColor);
-        ctx.lineWidth = isSelected ? 2.5 : 1.2;
-        ctx.strokeRect(p1.x, p1.y, zw, zh);
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.28)' : (isHovered ? 'rgba(56, 189, 248, 0.22)' : z.fillColor);
+          ctx.fill();
 
-        // Room Name and Badge Label (pinned cleanly to top header of zone)
-        ctx.fillStyle = isSelected ? '#ffffff' : (z.color || '#38bdf8');
-        ctx.font = '700 11px "Inter", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(z.name.toUpperCase(), p1.x + zw / 2, p1.y + 8);
+          ctx.strokeStyle = isSelected ? '#38bdf8' : (isHovered ? 'rgba(56, 189, 248, 0.85)' : z.strokeColor);
+          ctx.lineWidth = isSelected ? 2.5 : 1.2;
+          ctx.stroke();
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.font = '600 9px "JetBrains Mono", monospace';
-        ctx.fillText(`[${z.badge}]`, p1.x + zw / 2, p1.y + 22);
+          const labelPt = z.labelPos || (z.obb ? { x: z.obb.cx, z: z.obb.cz } : { x: (z.bounds.minX + z.bounds.maxX) / 2, z: (z.bounds.minZ + z.bounds.maxZ) / 2 });
+          const labelAnchor = this.worldToCanvas(labelPt.x, labelPt.z);
+          ctx.fillStyle = isSelected ? '#ffffff' : (z.color || '#38bdf8');
+          ctx.font = '700 10px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(z.name.toUpperCase(), labelAnchor.x, labelAnchor.y - 6);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.font = '600 8px "JetBrains Mono", monospace';
+          ctx.fillText(`[${z.badge}]`, labelAnchor.x, labelAnchor.y + 8);
+        } else {
+          const p1 = this.worldToCanvas(z.bounds.minX, z.bounds.minZ);
+          const p2 = this.worldToCanvas(z.bounds.maxX, z.bounds.maxZ);
+          const zw = p2.x - p1.x;
+          const zh = p2.y - p1.y;
+
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.28)' : (isHovered ? 'rgba(56, 189, 248, 0.22)' : z.fillColor);
+          ctx.fillRect(p1.x, p1.y, zw, zh);
+
+          ctx.strokeStyle = isSelected ? '#38bdf8' : (isHovered ? 'rgba(56, 189, 248, 0.85)' : z.strokeColor);
+          ctx.lineWidth = isSelected ? 2.5 : 1.2;
+          ctx.strokeRect(p1.x, p1.y, zw, zh);
+
+          // Room Name and Badge Label (pinned cleanly to top header of zone)
+          ctx.fillStyle = isSelected ? '#ffffff' : (z.color || '#38bdf8');
+          ctx.font = '700 11px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(z.name.toUpperCase(), p1.x + zw / 2, p1.y + 8);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.fillText(`[${z.badge}]`, p1.x + zw / 2, p1.y + 22);
+        }
       });
     }
 
     // 3. Furniture Footprints
     if (floorPlan.furniture) {
       floorPlan.furniture.forEach((f) => {
-        const p1 = this.worldToCanvas(f.minX, f.minZ);
-        const p2 = this.worldToCanvas(f.maxX, f.maxZ);
-        const fw = p2.x - p1.x;
-        const fh = p2.y - p1.y;
+        if (f.angle !== undefined && f.cx !== undefined && f.cz !== undefined && f.halfW !== undefined && f.halfD !== undefined) {
+          const cp = this.worldToCanvas(f.cx, f.cz);
+          const fw = f.halfW * 2 * this.scale;
+          const fh = f.halfD * 2 * this.scale;
 
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-        ctx.fillRect(p1.x, p1.y, fw, fh);
+          ctx.save();
+          ctx.translate(cp.x, cp.y);
+          ctx.rotate(-f.angle);
 
-        ctx.strokeStyle = f.color ? f.color : 'rgba(203, 213, 225, 0.7)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(p1.x, p1.y, fw, fh);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
 
-        // Furniture Name
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-        ctx.font = '500 9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(f.name, p1.x + fw / 2, p1.y + fh / 2);
+          ctx.strokeStyle = f.color ? f.color : 'rgba(203, 213, 225, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-fw / 2, -fh / 2, fw, fh);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.font = '500 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(f.name, 0, 0);
+          ctx.restore();
+        } else {
+          const p1 = this.worldToCanvas(f.minX, f.minZ);
+          const p2 = this.worldToCanvas(f.maxX, f.maxZ);
+          const fw = p2.x - p1.x;
+          const fh = p2.y - p1.y;
+
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.fillRect(p1.x, p1.y, fw, fh);
+
+          ctx.strokeStyle = f.color ? f.color : 'rgba(203, 213, 225, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(p1.x, p1.y, fw, fh);
+
+          // Furniture Name
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.font = '500 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(f.name, p1.x + fw / 2, p1.y + fh / 2);
+        }
       });
     }
 

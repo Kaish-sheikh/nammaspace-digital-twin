@@ -43,7 +43,7 @@ import {
 import { MinimapRenderer, MINIMAP_STAGES } from './ui/minimapRenderer.js';
 import { BlueprintModal } from './ui/blueprintModal.js';
 import { getFloorPlan } from './data/floorplans.js';
-import { createEnvironmentCollisionMesh, checkPlayerCollision, getAirVisColliderState, getColliderGroundY } from './navigation/voxelCollider.js';
+import { createEnvironmentCollisionMesh, checkPlayerCollision, resolvePlayerCollision } from './navigation/voxelCollider.js';
 
 // ==========================================
 // 1. SCENE & CANVAS SETUP
@@ -97,6 +97,34 @@ let currentMode = 'walk';
 
 const pointerControls = new PointerLockControls(camera, document.body);
 scene.add(pointerControls.object);
+
+// Replace Three.js default pointerlockerror console.error with graceful drag-look fallback
+if (pointerControls._onPointerlockError) {
+  document.removeEventListener('pointerlockerror', pointerControls._onPointerlockError);
+}
+document.addEventListener('pointerlockerror', () => {
+  isDraggingLook = false;
+});
+
+function getEnvEyeHeight(envKey = currentEnv) {
+  return ENV_CONFIGS[envKey]?.eyeHeight || EYE_HEIGHT;
+}
+
+function safeLockPointer() {
+  if (currentMode !== 'walk' || pointerControls.isLocked) return;
+  if (typeof document === 'undefined' || !document.body || typeof document.body.requestPointerLock !== 'function') return;
+  if (document.visibilityState === 'hidden') return;
+  try {
+    const maybePromise = document.body.requestPointerLock({ unadjustedMovement: false });
+    if (maybePromise && typeof maybePromise.catch === 'function') {
+      maybePromise.catch(() => {});
+    }
+  } catch (err) {
+    // Graceful fallback to drag-to-look when Pointer Lock API is blocked or unsupported
+  }
+}
+
+pointerControls.lock = () => safeLockPointer();
 
 const orbitControls = new OrbitControls(camera, renderer.domElement);
 orbitControls.enableDamping = true;
@@ -199,7 +227,7 @@ if (btnEnter) {
     hasEnteredTwin = true;
     if (blocker) blocker.style.display = 'none';
     if (currentMode === 'walk') {
-      try { pointerControls.lock(); } catch (err) { }
+      safeLockPointer();
     }
   });
 }
@@ -210,7 +238,7 @@ if (blocker) {
     hasEnteredTwin = true;
     if (blocker) blocker.style.display = 'none';
     if (currentMode === 'walk') {
-      try { pointerControls.lock(); } catch (err) { }
+      safeLockPointer();
     }
   });
 }
@@ -239,9 +267,10 @@ let savedWalkPos = new THREE.Vector3(0, EYE_HEIGHT, 4.0);
 function setMode(mode) {
   if (isCameraTransitioning) return;
   currentMode = mode;
+  const eyeH = getEnvEyeHeight();
 
   if (mode === 'dollhouse') {
-    savedWalkPos.set(camera.position.x, EYE_HEIGHT, camera.position.z);
+    savedWalkPos.set(camera.position.x, eyeH, camera.position.z);
     if (pointerControls.isLocked) pointerControls.unlock();
     if (blocker) blocker.style.display = 'none';
     if (crosshair) crosshair.style.opacity = '0';
@@ -279,11 +308,11 @@ function setMode(mode) {
     if (btnWalk) btnWalk.classList.add('active');
     if (btnDollhouse) btnDollhouse.classList.remove('active');
 
-    const targetLook = new THREE.Vector3(savedWalkPos.x, EYE_HEIGHT, savedWalkPos.z - 2.0);
+    const targetLook = new THREE.Vector3(savedWalkPos.x, eyeH, savedWalkPos.z - 2.0);
 
     gsap.to(camera.position, {
       x: savedWalkPos.x,
-      y: EYE_HEIGHT,
+      y: eyeH,
       z: savedWalkPos.z,
       duration: 1.4,
       ease: "power2.inOut",
@@ -293,11 +322,7 @@ function setMode(mode) {
       onComplete: () => {
         if (crosshair) crosshair.style.opacity = '1';
         isCameraTransitioning = false;
-        try {
-          pointerControls.lock();
-        } catch (e) {
-          console.warn('Pointer lock engage skipped:', e);
-        }
+        safeLockPointer();
       }
     });
   }
@@ -306,9 +331,7 @@ function setMode(mode) {
 if (btnWalk) {
   btnWalk.addEventListener('click', () => {
     setMode('walk');
-    try {
-      pointerControls.lock();
-    } catch (e) { }
+    safeLockPointer();
   });
 }
 if (btnDollhouse) {
@@ -316,20 +339,48 @@ if (btnDollhouse) {
 }
 
 function flyToPoi(poi, duration = 1.6) {
-  if (!poi || isCameraTransitioning) return;
+  if (!poi) return;
+  gsap.killTweensOf(camera.position);
   isCameraTransitioning = true;
 
   if (pointerControls.isLocked) pointerControls.unlock();
   orbitControls.enabled = false;
+  smoothVelocity.set(0, 0);
 
   const poiPos = poi.pos;
-  const approachVec = new THREE.Vector3(camera.position.x - poiPos.x, 0, camera.position.z - poiPos.z).normalize();
-  if (approachVec.lengthSq() < 0.01) approachVec.set(0, 0, 1);
+  const eyeH = getEnvEyeHeight();
+  const playerRadius = 0.28;
+  const approach = POI_APPROACH_POINTS[poi.id];
 
-  const destX = poiPos.x + approachVec.x * 1.6;
-  const destZ = poiPos.z + approachVec.z * 1.6;
-  const destY = currentMode === 'dollhouse' ? 4.5 : EYE_HEIGHT;
-  const targetLook = new THREE.Vector3(poiPos.x, EYE_HEIGHT * 0.9, poiPos.z);
+  let destX;
+  let destZ;
+  if (approach && !checkPlayerCollision(approach.x, approach.z, currentEnv, true, playerRadius)) {
+    destX = approach.x;
+    destZ = approach.z;
+  } else {
+    const approachVec = new THREE.Vector3(camera.position.x - poiPos.x, 0, camera.position.z - poiPos.z);
+    if (approachVec.lengthSq() < 0.01) approachVec.set(0, 0, 1);
+    else approachVec.normalize();
+
+    destX = poiPos.x + approachVec.x * 1.6;
+    destZ = poiPos.z + approachVec.z * 1.6;
+
+    const walkBounds = ENVIRONMENT_WALKABLE_BOUNDS[currentEnv];
+    if (walkBounds) {
+      destX = Math.max(walkBounds.minX + 0.3, Math.min(walkBounds.maxX - 0.3, destX));
+      destZ = Math.max(walkBounds.minZ + 0.3, Math.min(walkBounds.maxZ - 0.3, destZ));
+    }
+
+    if (checkPlayerCollision(destX, destZ, currentEnv, true, playerRadius)) {
+      const snapped = snapToWalkable({ x: destX, z: destZ }, currentEnv, DEFAULT_CLEARANCE);
+      const resolved = resolvePlayerCollision(snapped.x, snapped.z, 0, 0, currentEnv, true, playerRadius);
+      destX = resolved.x;
+      destZ = resolved.z;
+    }
+  }
+
+  const destY = currentMode === 'dollhouse' ? 4.5 : eyeH + currentFloorElevation;
+  const targetLook = new THREE.Vector3(poiPos.x, eyeH * 0.9 + currentFloorElevation, poiPos.z);
 
   gsap.to(camera.position, {
     x: destX,
@@ -341,6 +392,7 @@ function flyToPoi(poi, duration = 1.6) {
       camera.lookAt(targetLook);
     },
     onComplete: () => {
+      smoothVelocity.set(0, 0);
       isCameraTransitioning = false;
       if (currentMode === 'dollhouse') {
         orbitControls.target.copy(poiPos);
@@ -348,6 +400,31 @@ function flyToPoi(poi, duration = 1.6) {
       }
     }
   });
+}
+
+function resetToSpawn() {
+  const config = ENV_CONFIGS[currentEnv];
+  if (!config) return;
+  if (typeof stopCinematicTour === 'function' && isTourActive) stopCinematicTour();
+  gsap.killTweensOf(camera.position);
+  isCameraTransitioning = false;
+  smoothVelocity.set(0, 0);
+
+  if (currentMode !== 'walk') {
+    currentMode = 'walk';
+    orbitControls.enabled = false;
+    if (modeLabel) modeLabel.textContent = 'WALK (1ST PERSON)';
+    if (btnWalk) btnWalk.classList.add('active');
+    if (btnDollhouse) btnDollhouse.classList.remove('active');
+  }
+
+  const eyeH = getEnvEyeHeight();
+  camera.position.set(config.cameraPos.x, eyeH + currentFloorElevation, config.cameraPos.z);
+  if (config.cameraLook) {
+    camera.lookAt(config.cameraLook.x, config.cameraLook.y + currentFloorElevation, config.cameraLook.z);
+  } else {
+    camera.rotation.set(0, 0, 0);
+  }
 }
 
 // Fullscreen Toggle
@@ -411,7 +488,7 @@ document.addEventListener('keydown', (event) => {
     if (blocker) {
       if (blocker.style.display === 'flex') {
         blocker.style.display = 'none';
-        if (currentMode === 'walk') pointerControls.lock();
+        if (currentMode === 'walk') safeLockPointer();
       } else {
         blocker.style.display = 'flex';
         const btnEnterText = document.getElementById('btn-enter-text');
@@ -449,6 +526,10 @@ document.addEventListener('keydown', (event) => {
   }
   if (code === 'KeyC' || key === 'c') {
     toggleCollision();
+    return;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.shiftKey && (code === 'KeyR' || key === 'r')) {
+    resetToSpawn();
     return;
   }
   if (code === 'KeyH' || key === 'h') {
@@ -501,6 +582,20 @@ document.addEventListener('keyup', (event) => {
   if (!event.shiftKey && (code === 'ShiftLeft' || code === 'ShiftRight')) moveState.sprint = false;
 });
 
+function resetMoveState() {
+  moveState.forward = false;
+  moveState.backward = false;
+  moveState.left = false;
+  moveState.right = false;
+  moveState.sprint = false;
+  isDraggingLook = false;
+}
+
+window.addEventListener('blur', resetMoveState);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) resetMoveState();
+});
+
 // ==========================================
 // 3.5 🖱️ MOUSE SCROLL WHEEL CLICK (RELEASE / LOCK CURSOR)
 // ==========================================
@@ -511,7 +606,7 @@ window.addEventListener('mousedown', (event) => {
     if (pointerControls.isLocked) {
       pointerControls.unlock();
     } else if (currentMode === 'walk') {
-      pointerControls.lock();
+      safeLockPointer();
     }
   }
 });
@@ -530,10 +625,14 @@ window.addEventListener('auxclick', (event) => {
 let pointerStartX = 0;
 let pointerStartY = 0;
 let hasPointerMoved = false;
+let suppressNextClick = false;
+let suppressClickTimer = null;
+
+const UI_INTERACTIVE_SELECTOR = '#command-header, #header-bar, #waypoint-dock, #dock-container, #hud-right-stack, #minimap-container, #bottom-hud, #calib-drawer, #blueprint-modal, #poi-modal, #help-modal, #cinematic-banner, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select';
 
 window.addEventListener('pointerdown', (e) => {
   if (currentMode !== 'walk') return;
-  if (e.target?.closest && e.target.closest('#header-bar, #poi-modal, #dock-container, #help-modal, #cinematic-banner, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select')) {
+  if (e.target?.closest && e.target.closest(UI_INTERACTIVE_SELECTOR)) {
     return;
   }
   if (!pointerControls.isLocked) {
@@ -543,6 +642,11 @@ window.addEventListener('pointerdown', (e) => {
     lastLookPos.x = e.clientX;
     lastLookPos.y = e.clientY;
     hasPointerMoved = false;
+    suppressNextClick = false;
+    if (suppressClickTimer) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
   }
 });
 
@@ -556,6 +660,7 @@ window.addEventListener('pointermove', (e) => {
 
     if (Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) > 5) {
       hasPointerMoved = true;
+      suppressNextClick = true;
     }
 
     _lookEuler.setFromQuaternion(camera.quaternion);
@@ -566,21 +671,25 @@ window.addEventListener('pointermove', (e) => {
   }
 });
 
-window.addEventListener('pointerup', (e) => {
+window.addEventListener('pointerup', () => {
   if (currentMode !== 'walk') return;
   if (isDraggingLook) {
     isDraggingLook = false;
-    const isUI = e.target?.closest ? e.target.closest('#header-bar, #poi-modal, #dock-container, #help-modal, #cinematic-banner, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select') : null;
-    if (!hasPointerMoved && !isUI) {
-      try {
-        pointerControls.lock();
-      } catch (err) { }
+    if (hasPointerMoved) {
+      suppressNextClick = true;
+      if (suppressClickTimer) clearTimeout(suppressClickTimer);
+      suppressClickTimer = setTimeout(() => {
+        suppressNextClick = false;
+        hasPointerMoved = false;
+      }, 150);
     }
   }
 });
 
 window.addEventListener('pointercancel', () => {
   isDraggingLook = false;
+  hasPointerMoved = false;
+  suppressNextClick = false;
 });
 
 // ==========================================
@@ -848,26 +957,10 @@ const ENV_POIS = {
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>'
     }
   ],
-  myfloor: [
-    {
-      id: 'myfloor_center',
-      title: 'Central Floor Concourse',
-      badge: 'CENTER',
-      desc: 'Central concourse of the full-floor 3D Gaussian Splat digital twin.',
-      pos: new THREE.Vector3(0.0, 0.8, 0.0),
-      color: 0x38bdf8,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'
-    },
-    {
-      id: 'myfloor_north',
-      title: 'North Wing',
-      badge: 'NORTH',
-      desc: 'North wing zone of the scanned floor digital twin.',
-      pos: new THREE.Vector3(0.0, 0.8, -3.5),
-      color: 0x10b981,
-      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
-    }
-  ],
+  myfloor: NAMMASPACE_POIS.myfloor.map((p) => ({
+    ...p,
+    pos: new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z)
+  })),
   milano: [
     {
       id: 'milano_reception',
@@ -1447,7 +1540,7 @@ function loadEnvironment(envKey, isInitial = false) {
     camera.rotation.set(0, 0, 0);
   }
 
-  // Synchronize Physical Voxel & Mesh Colliders per AirVis Architecture
+  // Synchronize Physical OBB, AABB & Cylinder Colliders and Proximity Highlights
   if (activeCollisionMesh) {
     scene.remove(activeCollisionMesh);
     activeCollisionMesh.traverse(child => {
@@ -1458,6 +1551,7 @@ function loadEnvironment(envKey, isInitial = false) {
   }
   activeCollisionMesh = createEnvironmentCollisionMesh(canonicalEnv);
   scene.add(activeCollisionMesh);
+  rebuildProximityHighlights(canonicalEnv);
 
   if (collisionBtnText) {
     collisionBtnText.textContent = collisionEnabled ? 'Collision: ON' : 'Collision: OFF';
@@ -1659,6 +1753,11 @@ function rebuildProximityHighlights(envKey) {
     if (obs.radius) {
       const r = obs.radius;
       geo = new THREE.CylinderGeometry(r, r, 0.8, 32);
+    } else if (obs.angle !== undefined && obs.cx !== undefined && obs.cz !== undefined && obs.halfW !== undefined && obs.halfD !== undefined) {
+      const w = obs.halfW * 2;
+      const d = obs.halfD * 2;
+      const h = obs.type === 'wall' ? 1.6 : 0.7;
+      geo = new THREE.BoxGeometry(w, h, d);
     } else {
       const w = obs.maxX - obs.minX;
       const d = obs.maxZ - obs.minZ;
@@ -1677,6 +1776,10 @@ function rebuildProximityHighlights(envKey) {
 
     if (obs.radius) {
       line.position.set(obs.centerX || 0, 0.4, obs.centerZ || 0);
+    } else if (obs.angle !== undefined && obs.cx !== undefined && obs.cz !== undefined) {
+      const cy = obs.type === 'wall' ? 0.8 : 0.35;
+      line.position.set(obs.cx, cy, obs.cz);
+      line.rotation.y = obs.angle;
     } else {
       const cx = (obs.minX + obs.maxX) / 2;
       const cz = (obs.minZ + obs.maxZ) / 2;
@@ -2175,7 +2278,7 @@ if (mapsSearchInput) {
         selectPoi(firstId);
         const activePois = ENV_POIS[currentEnv] || ENV_POIS.myfloor;
         const p = activePois.find((x) => x.id === firstId);
-        if (p) camera.lookAt(p.pos.x, EYE_HEIGHT, p.pos.z);
+        if (p) camera.lookAt(p.pos.x, getEnvEyeHeight(), p.pos.z);
         mapsSearchInput.blur();
       }
     }
@@ -2217,8 +2320,10 @@ if (btnPoiNav) {
     // Smooth camera look-at towards path start with GSAP
     if (currentNavSmoothPoints.length > 2) {
       const nextPt = currentNavSmoothPoints[1];
-      const lookTarget = new THREE.Vector3(nextPt.x, EYE_HEIGHT, nextPt.z);
-      gsap.to(camera.position, {
+      const lookTarget = new THREE.Vector3(nextPt.x, getEnvEyeHeight(), nextPt.z);
+      const lookState = { t: 0 };
+      gsap.to(lookState, {
+        t: 1,
         duration: 0.7,
         ease: "power2.out",
         onUpdate: () => {
@@ -2259,8 +2364,18 @@ const mouse = new THREE.Vector2();
 window.addEventListener('click', (event) => {
   if (pointerControls.isLocked) return;
 
+  if (suppressNextClick || hasPointerMoved) {
+    suppressNextClick = false;
+    hasPointerMoved = false;
+    if (suppressClickTimer) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+    return;
+  }
+
   // Don't re-lock if user clicked inside floating UI panels, header, dock, minimap or modals
-  const isUI = event.target?.closest ? event.target.closest('#command-header, #waypoint-dock, #minimap-container, #bottom-hud, #poi-modal, #help-modal, #blocker, #scene-loader, #cinematic-banner, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay') : null;
+  const isUI = event.target?.closest ? event.target.closest(UI_INTERACTIVE_SELECTOR) : null;
   if (isUI) return;
 
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -2274,7 +2389,7 @@ window.addEventListener('click', (event) => {
     const poiId = intersects[0].object.userData.poiId;
     if (poiId) selectPoi(poiId);
   } else if (hasEnteredTwin && currentMode === 'walk') {
-    pointerControls.lock();
+    safeLockPointer();
   }
 });
 
@@ -2283,7 +2398,7 @@ window.addEventListener('click', (event) => {
 // ==========================================
 function teleportToWorldPos(destX, destZ) {
   if (pointerControls.isLocked) pointerControls.unlock();
-  const destY = currentFloorElevation + EYE_HEIGHT;
+  const destY = currentFloorElevation + getEnvEyeHeight();
   isCameraTransitioning = true;
   gsap.to(camera.position, {
     x: destX,
@@ -2404,13 +2519,15 @@ const TOUR_PATHS = {
     new THREE.Vector3(0.2, 2.4, 3.8)
   ],
   myfloor: [
-    new THREE.Vector3(0.0, 1.6, 2.5),
-    new THREE.Vector3(1.8, 1.6, 1.2),
-    new THREE.Vector3(1.8, 1.6, -2.0),
-    new THREE.Vector3(0.0, 1.6, -3.2),
-    new THREE.Vector3(-1.8, 1.6, -2.0),
-    new THREE.Vector3(-1.8, 1.6, 1.2),
-    new THREE.Vector3(0.0, 1.6, 2.5)
+    new THREE.Vector3(-0.69, 1.6, 4.08),
+    new THREE.Vector3(-0.95, 1.6, 2.02),
+    new THREE.Vector3(-2.10, 1.6, -0.75),
+    new THREE.Vector3(-3.01, 1.6, -3.73),
+    new THREE.Vector3(-1.35, 1.6, -4.31),
+    new THREE.Vector3(-2.48, 1.6, -1.68),
+    new THREE.Vector3(-1.35, 1.6, 1.80),
+    new THREE.Vector3(1.52, 1.6, 3.16),
+    new THREE.Vector3(-0.69, 1.6, 4.08)
   ],
   milano: [
     new THREE.Vector3(-0.5, 1.6, 0.2),
@@ -2452,7 +2569,7 @@ function stopCinematicTour() {
 
   if (currentMode === 'walk') {
     if (crosshair) crosshair.style.opacity = '1';
-    pointerControls.lock();
+    safeLockPointer();
   } else {
     orbitControls.enabled = true;
   }
@@ -2486,6 +2603,9 @@ if (btnStopTour) {
 const clock = new THREE.Clock();
 const walkSpeed = 3.5;
 const smoothVelocity = new THREE.Vector2(0, 0);
+const _moveForward = new THREE.Vector3();
+const _moveRight = new THREE.Vector3();
+const _upAxis = new THREE.Vector3(0, 1, 0);
 let bobTimer = 0;
 let pulseTimer = 0;
 
@@ -2564,6 +2684,16 @@ function animate() {
         if (obs.radius) {
           const d = Math.hypot(px - (obs.centerX || 0), pz - (obs.centerZ || 0));
           dist = Math.max(0, d - obs.radius);
+        } else if (obs.angle !== undefined && obs.cx !== undefined && obs.cz !== undefined && obs.halfW !== undefined && obs.halfD !== undefined) {
+          const c = Math.cos(obs.angle);
+          const s = Math.sin(obs.angle);
+          const dx = px - obs.cx;
+          const dz = pz - obs.cz;
+          const lu = dx * c - dz * s;
+          const lv = dx * s + dz * c;
+          const cu = Math.max(-obs.halfW, Math.min(obs.halfW, lu));
+          const cv = Math.max(-obs.halfD, Math.min(obs.halfD, lv));
+          dist = Math.hypot(lu - cu, lv - cv);
         } else {
           const clampedX = Math.max(obs.minX, Math.min(obs.maxX, px));
           const clampedZ = Math.max(obs.minZ, Math.min(obs.maxZ, pz));
@@ -2607,7 +2737,13 @@ function animate() {
       poiWalkTime.textContent = `~${walkSecs} sec`;
     }
 
-    if (dist < 1.0 || horizDist < 1.0 || approachDist < 0.8) {
+    const isPoiCardOpen = Boolean(poiModal && poiModal.style.display === 'block');
+    if (
+      navPathLine !== null &&
+      !isPoiCardOpen &&
+      !isCameraTransitioning &&
+      (dist < 1.0 || horizDist < 1.0 || approachDist < 0.8)
+    ) {
       handleDestinationReached();
     }
   }
@@ -2654,92 +2790,49 @@ function animate() {
     smoothVelocity.x += (targetStrafe - smoothVelocity.x) * accelFactor;
     smoothVelocity.y += (targetForward - smoothVelocity.y) * accelFactor;
 
-    // Record previous position for collision test and wall sliding
+    // Record previous position for collision resolution and wall sliding
     const prevPosX = camera.position.x;
     const prevPosZ = camera.position.z;
 
-    // Apply movement: use PointerLockControls when locked, or project along camera yaw when unlocked
-    if (pointerControls.isLocked) {
-      if (Math.abs(smoothVelocity.y) > 0.001) {
-        pointerControls.moveForward(smoothVelocity.y * delta);
-      }
-      if (Math.abs(smoothVelocity.x) > 0.001) {
-        pointerControls.moveRight(smoothVelocity.x * delta);
-      }
+    // Compute world-space movement vector along horizontal camera basis
+    camera.getWorldDirection(_moveForward);
+    _moveForward.y = 0;
+    if (_moveForward.lengthSq() < 1e-6) {
+      _moveForward.set(0, 0, -1);
     } else {
-      const forwardDir = new THREE.Vector3();
-      camera.getWorldDirection(forwardDir);
-      forwardDir.y = 0;
-      forwardDir.normalize();
-
-      const rightDir = new THREE.Vector3();
-      rightDir.crossVectors(forwardDir, new THREE.Vector3(0, 1, 0)).normalize();
-
-      if (Math.abs(smoothVelocity.y) > 0.001) {
-        camera.position.addScaledVector(forwardDir, smoothVelocity.y * delta);
-      }
-      if (Math.abs(smoothVelocity.x) > 0.001) {
-        camera.position.addScaledVector(rightDir, smoothVelocity.x * delta);
-      }
+      _moveForward.normalize();
     }
+    _moveRight.crossVectors(_moveForward, _upAxis).normalize();
 
-    // Physical Obstacle Collision & Smooth Wall Sliding (AirVis Dual-Layer Mesh + Voxel Collision)
-    const obstacles = ENV_OBSTACLES[currentEnv] || [];
+    const worldVx = _moveForward.x * smoothVelocity.y + _moveRight.x * smoothVelocity.x;
+    const worldVz = _moveForward.z * smoothVelocity.y + _moveRight.z * smoothVelocity.x;
+    const candX = prevPosX + worldVx * delta;
+    const candZ = prevPosZ + worldVz * delta;
+
+    // Iterative Circle-vs-OBB/AABB/Cylinder Collision & Tangential Wall-Sliding
     const playerRadius = 0.28;
+    const colRes = resolvePlayerCollision(
+      candX,
+      candZ,
+      worldVx,
+      worldVz,
+      currentEnv,
+      collisionEnabled,
+      playerRadius,
+      prevPosX,
+      prevPosZ
+    );
 
-    const isColliding = (px, pz) => {
-      return checkPlayerCollision(px, pz, currentEnv, collisionEnabled, playerRadius);
-    };
+    camera.position.x = colRes.x;
+    camera.position.z = colRes.z;
 
-    if (isColliding(camera.position.x, camera.position.z)) {
-      const candX = camera.position.x;
-      const candZ = camera.position.z;
-
-      // Try sliding along X axis alone (parallel to Z-wall)
-      if (!isColliding(candX, prevPosZ)) {
-        camera.position.x = candX;
-        camera.position.z = prevPosZ;
-      }
-      // Try sliding along Z axis alone (parallel to X-wall)
-      else if (!isColliding(prevPosX, candZ)) {
-        camera.position.x = prevPosX;
-        camera.position.z = candZ;
-      }
-      // Completely blocked on both axes, corner impact, or unsticking from boundary
-      else {
-        let bestX = prevPosX;
-        let bestZ = prevPosZ;
-
-        const collidingObs = obstacles.find(o => {
-          if (!collisionEnabled && o.type !== 'wall') return false;
-          if (o.radius) {
-            const cx = o.centerX || 0;
-            const cz = o.centerZ || 0;
-            return Math.hypot(prevPosX - cx, prevPosZ - cz) < o.radius + playerRadius;
-          }
-          return prevPosX >= o.minX - playerRadius && prevPosX <= o.maxX + playerRadius &&
-            prevPosZ >= o.minZ - playerRadius && prevPosZ <= o.maxZ + playerRadius;
-        });
-
-        if (collidingObs) {
-          const cx = collidingObs.radius ? (collidingObs.centerX || 0) : ((collidingObs.minX + collidingObs.maxX) / 2);
-          const cz = collidingObs.radius ? (collidingObs.centerZ || 0) : ((collidingObs.minZ + collidingObs.maxZ) / 2);
-
-          if (Math.abs(candX - cx) > Math.abs(prevPosX - cx) + 0.0001) {
-            bestX = candX;
-          }
-          if (Math.abs(candZ - cz) > Math.abs(prevPosZ - cz) + 0.0001) {
-            bestZ = candZ;
-          }
-        }
-
-        camera.position.x = bestX;
-        camera.position.z = bestZ;
-      }
+    if (colRes.collided) {
+      smoothVelocity.y = colRes.vx * _moveForward.x + colRes.vz * _moveForward.z;
+      smoothVelocity.x = colRes.vx * _moveRight.x + colRes.vz * _moveRight.z;
     }
 
     // Natural head-bobbing when moving with per-environment calibrated eye height
-    const targetEyeHeight = (ENV_CONFIGS[currentEnv]?.eyeHeight || EYE_HEIGHT) + currentFloorElevation;
+    const targetEyeHeight = getEnvEyeHeight() + currentFloorElevation;
     const activeSpeed = Math.hypot(smoothVelocity.x, smoothVelocity.y);
     if (activeSpeed > 0.2) {
       const bobFreq = moveState.sprint ? 13 : 9;
@@ -2826,9 +2919,15 @@ if (typeof window !== 'undefined') {
     triggerPortalTeleport,
     get minimapRenderer() { return minimapRenderer; },
     get blueprintModal() { return blueprintModal; },
-    getAirVisColliderState,
-    getColliderGroundY,
-    checkPlayerCollision
+    checkPlayerCollision,
+    resolvePlayerCollision,
+    flyToPoi,
+    resetToSpawn,
+    getEnvEyeHeight,
+    get isCameraTransitioning() { return isCameraTransitioning; },
+    get activeTargetPoi() { return activeTargetPoi; },
+    get currentNavSmoothPoints() { return currentNavSmoothPoints; },
+    get envPois() { return ENV_POIS[currentEnv] || []; }
   };
   window.camera = camera;
   window.ENV_CONFIGS = ENV_CONFIGS;

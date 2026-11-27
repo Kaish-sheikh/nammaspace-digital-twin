@@ -826,11 +826,21 @@ body {
 /* ===================================================
    3. GTA VI-INSPIRED DYNAMIC MINIMAP & BLUEPRINT HUD
    =================================================== */
-/* Turn-by-Turn GPS Banner */
-.gps-turn-banner {
+#hud-right-stack {
   position: fixed;
   top: 80px;
   right: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 16;
+  pointer-events: none;
+}
+
+/* Turn-by-Turn GPS Banner */
+.gps-turn-banner {
+  position: relative;
   width: 220px;
   background: rgba(10, 16, 28, 0.92);
   border: 1px solid rgba(56, 189, 248, 0.35);
@@ -843,6 +853,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  pointer-events: auto;
   animation: slideDownFade 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -891,9 +902,7 @@ body {
 
 /* GTA VI Minimap Squircle Container */
 #minimap-container {
-  position: fixed;
-  top: 140px;
-  right: 24px;
+  position: relative;
   width: 220px;
   background: rgba(9, 13, 24, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -907,6 +916,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  pointer-events: auto;
   transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
 }
@@ -2338,7 +2348,7 @@ body {
     top: 72px;
   }
 
-  #minimap-container {
+  #hud-right-stack {
     top: 72px;
   }
 }
@@ -2368,9 +2378,16 @@ body {
     width: 230px;
   }
 
-  #minimap-container {
+  #hud-right-stack {
     top: 66px;
     right: 16px;
+  }
+
+  .gps-turn-banner {
+    width: 170px;
+  }
+
+  #minimap-container {
     width: 170px;
     padding: 8px;
   }
@@ -2414,10 +2431,17 @@ body {
     overflow-y: auto;
   }
 
-  #minimap-container {
+  #hud-right-stack {
     top: auto;
     bottom: 84px;
     right: 12px;
+  }
+
+  .gps-turn-banner {
+    width: 160px;
+  }
+
+  #minimap-container {
     width: 130px;
     padding: 6px;
   }

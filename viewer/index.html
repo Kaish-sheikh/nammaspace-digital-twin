@@ -142,19 +142,21 @@
       </div>
     </aside>
 
-    <!-- Dynamic Turn-by-Turn GPS Banner (GTA VI Style) -->
-    <div id="gps-turn-banner" class="gps-turn-banner" style="display: none;">
-      <div class="turn-icon-wrap" id="gps-turn-icon">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <!-- Top-Right GTA VI Dynamic Minimap & Turn-by-Turn GPS HUD Stack -->
+    <div id="hud-right-stack">
+      <!-- Dynamic Turn-by-Turn GPS Banner (GTA VI Style) -->
+      <div id="gps-turn-banner" class="gps-turn-banner" style="display: none;">
+        <div class="turn-icon-wrap" id="gps-turn-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="turn-info">
+          <span class="turn-text" id="gps-turn-text">GPS NAVIGATION ACTIVE</span>
+          <span class="turn-sub" id="gps-turn-sub">Approaching destination</span>
+        </div>
       </div>
-      <div class="turn-info">
-        <span class="turn-text" id="gps-turn-text">GPS NAVIGATION ACTIVE</span>
-        <span class="turn-sub" id="gps-turn-sub">Approaching destination</span>
-      </div>
-    </div>
 
-    <!-- Top-Right GTA VI Dynamic Minimap & Architectural Radar -->
-    <div id="minimap-container">
+      <!-- Top-Right GTA VI Dynamic Minimap & Architectural Radar -->
+      <div id="minimap-container">
       <div class="radar-header">
         <div class="radar-brand">
           <span class="radar-dot"></span>
@@ -177,6 +179,7 @@
         <span class="radar-scale" id="radar-scale-status">1:1 SCALE</span>
       </div>
     </div>
+    </div>
 
     <!-- Bottom Center Keymap Help -->
     <nav id="bottom-hud">
@@ -188,6 +191,8 @@
         <span><kbd>T</kbd> Tour</span>
         <span class="helper-divider">•</span>
         <span><kbd>C</kbd> Collision</span>
+        <span class="helper-divider">•</span>
+        <span><kbd>R</kbd> Reset</span>
         <span class="helper-divider">•</span>
         <span>Wheel Click / <kbd>ESC</kbd> Release Cursor</span>
       </div>

@@ -72,7 +72,7 @@ export const ENVIRONMENT_BOUNDS = Object.freeze({
   studio: { minX: -3.2, maxX: 3.2, minZ: -3.2, maxZ: 3.8 },
   atrium: { minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 },
   garden: { minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 },
-  myfloor: { minX: -4.5, maxX: 5.5, minZ: -6.5, maxZ: 7.0 }
+  myfloor: { minX: -5.5, maxX: 6.5, minZ: -7.5, maxZ: 7.5 }
 });
 
 // ==========================================
@@ -466,7 +466,7 @@ export const NAMMASPACE_POIS = Object.freeze({
     }
   ],
   // ----------------------------------------------------
-  // ENVIRONMENT 4: MY FLOOR DIGITAL TWIN (2 POIs)
+  // ENVIRONMENT 4: MY FLOOR DIGITAL TWIN (7 POIs)
   // ----------------------------------------------------
   myfloor: [
     {
@@ -474,15 +474,15 @@ export const NAMMASPACE_POIS = Object.freeze({
       title: 'Central Floor Concourse',
       category: 'zone',
       badge: 'CENTER',
-      roomName: 'Main Floor Concourse',
+      roomName: 'Central Dining & Aisle Concourse',
       boothId: 'FLOOR-01',
-      capacity: 'Open Floor',
-      desc: 'Central concourse of the full-floor 3D Gaussian Splat digital twin.',
-      keyEquipment: ['3DGS Radiance Field', '1:1 Metric Calibration'],
-      pos: { x: 0.0, y: 0.8, z: 0.0 },
+      capacity: 'Open Corridor',
+      desc: 'Primary N–S circulation corridor connecting the South entry foyer, dining concourse, and North kitchen wing.',
+      keyEquipment: ['3DGS Radiance Field', '1:1 Metric Calibration', 'Dining Table & Chairs'],
+      pos: { x: -1.36, y: 0.8, z: 0.78 },
       color: 0x38bdf8,
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
-      searchTags: ['floor', 'center', 'main', 'hall', 'concourse'],
+      searchTags: ['floor', 'center', 'main', 'hall', 'concourse', 'aisle', 'dining', 'corridor'],
       status: 'Available'
     },
     {
@@ -490,15 +490,95 @@ export const NAMMASPACE_POIS = Object.freeze({
       title: 'North Wing',
       category: 'zone',
       badge: 'NORTH',
-      roomName: 'North Floor Wing',
+      roomName: 'North Concourse — Kitchen & Utility',
       boothId: 'NORTH-01',
-      capacity: 'Open Wing',
-      desc: 'North wing zone of the scanned floor digital twin.',
-      keyEquipment: ['3DGS Radiance Field'],
-      pos: { x: 0.0, y: 0.8, z: -3.5 },
+      capacity: 'Open Concourse',
+      desc: 'Open North concourse linking the modular granite kitchen and NW washbasin utility alcove.',
+      keyEquipment: ['3DGS Radiance Field', 'North Kitchen Access', 'Washbasin Utility Fork'],
+      pos: { x: -1.42, y: 0.8, z: -3.96 },
       color: 0x10b981,
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
-      searchTags: ['north', 'wing', 'floor'],
+      searchTags: ['north', 'wing', 'floor', 'concourse', 'kitchen', 'utility'],
+      status: 'Available'
+    },
+    {
+      id: 'myfloor_kitchen',
+      title: 'Kitchen & Culinary Bay',
+      category: 'room',
+      badge: 'KITCHEN',
+      roomName: 'North-East Kitchen',
+      boothId: 'KITCH-01',
+      capacity: '2–3 Persons',
+      desc: 'L-shaped black granite kitchen counter with 2-burner gas stove, spice rack, mixer-grinder, 3-tier vegetable rack, and refrigerator.',
+      keyEquipment: ['2-Burner Gas Stove', 'Granite Countertop', 'Blue Single-Door Fridge', 'Mixer-Grinder'],
+      pos: { x: -1.28, y: 0.8, z: -4.66 },
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>',
+      searchTags: ['kitchen', 'stove', 'fridge', 'counter', 'cooking', 'granite', 'culinary'],
+      status: 'Available'
+    },
+    {
+      id: 'myfloor_washbasin',
+      title: 'Washbasin & RO Alcove',
+      category: 'equipment',
+      badge: 'UTILITY',
+      roomName: 'North-West Utility Alcove',
+      boothId: 'UTIL-01',
+      capacity: '1–2 Persons',
+      desc: 'North-West utility alcove featuring a pedestal washbasin sink, mirror, wall-mounted RO water purifier, and water-jug stool.',
+      keyEquipment: ['RO Water Purifier', 'Pedestal Sink', 'Utility Mirror', 'Water Jug Stool'],
+      pos: { x: -3.38, y: 0.8, z: -4.12 },
+      color: 0x06b6d4,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>',
+      searchTags: ['washbasin', 'sink', 'ro', 'purifier', 'water', 'utility', 'alcove', 'nw'],
+      status: 'Available'
+    },
+    {
+      id: 'myfloor_living',
+      title: 'Living Lounge & Study',
+      category: 'room',
+      badge: 'LIVING',
+      roomName: 'West Living & Bedroom Wing',
+      boothId: 'LIV-01',
+      capacity: '4–5 Persons',
+      desc: 'West residential living and study bay featuring a green-cushioned wooden sofa, study desk with swivel chair, and wooden bed.',
+      keyEquipment: ['Green Wooden Sofa', 'Study Desk & Swivel Chair', 'Wooden Bed', 'Wall TV Monitor'],
+      pos: { x: -2.07, y: 0.8, z: 3.89 },
+      color: 0x3b82f6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"></path><path d="M2 15h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>',
+      searchTags: ['living', 'sofa', 'study', 'desk', 'chair', 'bed', 'west', 'lounge'],
+      status: 'Available'
+    },
+    {
+      id: 'myfloor_east_wing',
+      title: 'East Sleeping & SE Alcove',
+      category: 'room',
+      badge: 'EAST WING',
+      roomName: 'East Sleeping Quarter & Viva Door',
+      boothId: 'EAST-01',
+      capacity: '2–3 Persons',
+      desc: 'East sleeping wing with metal-frame bed, green-cushioned armchair, blanket shelf, and SE Viva door landing.',
+      keyEquipment: ['Metal-Frame Bed', 'Green Wooden Armchair', 'Blanket Shelf', 'Viva Door'],
+      pos: { x: 3.40, y: 0.8, z: 3.51 },
+      color: 0x8b5cf6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>',
+      searchTags: ['east', 'bed', 'armchair', 'alcove', 'viva', 'sleeping', 'se'],
+      status: 'Available'
+    },
+    {
+      id: 'myfloor_entrance',
+      title: 'Main Grilled Entrance Foyer',
+      category: 'zone',
+      badge: 'ENTRANCE',
+      roomName: 'South Entry Foyer',
+      boothId: 'ENT-01',
+      capacity: 'Open Entry',
+      desc: 'South apartment entry foyer flanked by the red metal grilled security door, steel almirah wardrobe, and rolling cabinet.',
+      keyEquipment: ['Red Metal Grilled Door', 'Steel Almirah Wardrobe', 'Rolling Cabinet'],
+      pos: { x: 2.74, y: 0.8, z: 4.92 },
+      color: 0xec4899,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16"></path><circle cx="14" cy="12" r="1"></circle></svg>',
+      searchTags: ['entrance', 'door', 'gate', 'foyer', 'south', 'wardrobe', 'almirah'],
       status: 'Available'
     }
   ],

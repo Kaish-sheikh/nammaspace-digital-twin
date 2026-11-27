@@ -228,42 +228,81 @@ export class MinimapRenderer {
     // 5a. Color-Coded Functional Room Zones
     if (floorPlan.zones) {
       floorPlan.zones.forEach((z) => {
-        const b = z.bounds;
-        const zw = b.maxX - b.minX;
-        const zh = b.maxZ - b.minZ;
+        if (z.polygon && z.polygon.length >= 3) {
+          ctx.beginPath();
+          z.polygon.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.z);
+            else ctx.lineTo(pt.x, pt.z);
+          });
+          ctx.closePath();
+          ctx.fillStyle = z.fillColor;
+          ctx.fill();
+          ctx.strokeStyle = z.strokeColor;
+          ctx.lineWidth = 0.05;
+          ctx.stroke();
+        } else {
+          const b = z.bounds;
+          const zw = b.maxX - b.minX;
+          const zh = b.maxZ - b.minZ;
 
-        ctx.fillStyle = z.fillColor;
-        ctx.fillRect(b.minX, b.minZ, zw, zh);
+          ctx.fillStyle = z.fillColor;
+          ctx.fillRect(b.minX, b.minZ, zw, zh);
 
-        ctx.strokeStyle = z.strokeColor;
-        ctx.lineWidth = 0.05;
-        ctx.strokeRect(b.minX, b.minZ, zw, zh);
+          ctx.strokeStyle = z.strokeColor;
+          ctx.lineWidth = 0.05;
+          ctx.strokeRect(b.minX, b.minZ, zw, zh);
+        }
       });
     }
 
     // 5b. Furniture & Fixtures Footprints (Synchronized with Physical Collisions)
     if (floorPlan.furniture) {
       floorPlan.furniture.forEach((f) => {
-        const fw = f.maxX - f.minX;
-        const fh = f.maxZ - f.minZ;
-
-        ctx.fillStyle = f.color ? `${f.color}2e` : 'rgba(148, 163, 184, 0.22)';
-        ctx.fillRect(f.minX, f.minZ, fw, fh);
-
-        ctx.strokeStyle = f.color ? f.color : 'rgba(203, 213, 225, 0.6)';
-        ctx.lineWidth = 0.04;
-        ctx.strokeRect(f.minX, f.minZ, fw, fh);
-
-        // In enlarged mode, draw high-contrast furniture label
-        if (this.stage === MINIMAP_STAGES.ENLARGED && fw >= 0.7 && fh >= 0.4 && f.name) {
+        if (f.angle !== undefined && f.cx !== undefined && f.cz !== undefined && f.halfW !== undefined && f.halfD !== undefined) {
+          const fw = f.halfW * 2;
+          const fh = f.halfD * 2;
           ctx.save();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.font = 'bold 0.22px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const label = f.name.replace(/^(Master|Guest|Modular|Carved|Solid Wood|Front)\s+/i, '');
-          ctx.fillText(label, f.minX + fw / 2, f.minZ + fh / 2);
+          ctx.translate(f.cx, f.cz);
+          ctx.rotate(-f.angle);
+
+          ctx.fillStyle = f.color ? `${f.color}2e` : 'rgba(148, 163, 184, 0.22)';
+          ctx.fillRect(-f.halfW, -f.halfD, fw, fh);
+
+          ctx.strokeStyle = f.color ? f.color : 'rgba(203, 213, 225, 0.6)';
+          ctx.lineWidth = 0.04;
+          ctx.strokeRect(-f.halfW, -f.halfD, fw, fh);
+
+          if (this.stage === MINIMAP_STAGES.ENLARGED && fw >= 0.7 && fh >= 0.4 && f.name) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.font = 'bold 0.22px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const label = f.name.replace(/^(Master|Guest|Modular|Carved|Solid Wood|Front)\s+/i, '');
+            ctx.fillText(label, 0, 0);
+          }
           ctx.restore();
+        } else {
+          const fw = f.maxX - f.minX;
+          const fh = f.maxZ - f.minZ;
+
+          ctx.fillStyle = f.color ? `${f.color}2e` : 'rgba(148, 163, 184, 0.22)';
+          ctx.fillRect(f.minX, f.minZ, fw, fh);
+
+          ctx.strokeStyle = f.color ? f.color : 'rgba(203, 213, 225, 0.6)';
+          ctx.lineWidth = 0.04;
+          ctx.strokeRect(f.minX, f.minZ, fw, fh);
+
+          // In enlarged mode, draw high-contrast furniture label
+          if (this.stage === MINIMAP_STAGES.ENLARGED && fw >= 0.7 && fh >= 0.4 && f.name) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.font = 'bold 0.22px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const label = f.name.replace(/^(Master|Guest|Modular|Carved|Solid Wood|Front)\s+/i, '');
+            ctx.fillText(label, f.minX + fw / 2, f.minZ + fh / 2);
+            ctx.restore();
+          }
         }
       });
     }

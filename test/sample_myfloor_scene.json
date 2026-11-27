@@ -1,0 +1,18 @@
+{
+  "env": "myfloor",
+  "teamId": "TM-F5DDFC6439C",
+  "splatFile": "viewer/public/myfloor.ksplat",
+  "splatCount": 3052834,
+  "alignmentAngleDeg": 22.5,
+  "spawn": { "x": -1.0, "y": 1.6, "z": 4.2 },
+  "walkableBounds": { "minX": -5.5, "maxX": 6.5, "minZ": -7.5, "maxZ": 7.5 },
+  "pois": [
+    { "id": "myfloor_center", "title": "Central Floor Concourse", "pos": { "x": -1.36, "y": 0.8, "z": 0.78 } },
+    { "id": "myfloor_north", "title": "North Wing", "pos": { "x": -1.42, "y": 0.8, "z": -3.96 } },
+    { "id": "myfloor_kitchen", "title": "Kitchen & Culinary Bay", "pos": { "x": -1.28, "y": 0.8, "z": -4.66 } },
+    { "id": "myfloor_washbasin", "title": "Washbasin & RO Alcove", "pos": { "x": -3.38, "y": 0.8, "z": -4.12 } },
+    { "id": "myfloor_living", "title": "Living Lounge & Study", "pos": { "x": -2.07, "y": 0.8, "z": 3.89 } },
+    { "id": "myfloor_east_wing", "title": "East Sleeping & SE Alcove", "pos": { "x": 3.4, "y": 0.8, "z": 3.51 } },
+    { "id": "myfloor_entrance", "title": "Main Grilled Entrance Foyer", "pos": { "x": 2.74, "y": 0.8, "z": 4.92 } }
+  ]
+}
