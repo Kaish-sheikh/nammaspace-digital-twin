@@ -30,9 +30,13 @@ viewer/public/Milano, Little Nail Shop-compressed-50pct.*
 viewer/screenshot_*.png
 viewer/scripts/
 
-# Local reference files (kept on machine, hidden from git & judges)
+# Local reference & agent files (kept on machine, hidden from git & judges)
+.agents/
+AGENTS.md
+skills-lock.json
 GLOSSARY.md
 CONVERSATION_HISTORY.md
 archive/
 submission/
 ROUND1_TECHNICAL_ABSTRACT.md
+viewer/public/training_status.json

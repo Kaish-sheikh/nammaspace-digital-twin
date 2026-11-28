@@ -66,6 +66,7 @@ See [`test/`](./test/README.md) for sample `myfloor` scene metadata, POI coordin
 ## Project Structure
 ```text
 ├── README.md
+├── package.json
 ├── test/
 │   ├── README.md
 │   └── sample_myfloor_scene.json
@@ -73,6 +74,7 @@ See [`test/`](./test/README.md) for sample `myfloor` scene metadata, POI coordin
     ├── index.html
     ├── package.json
     ├── package-lock.json
+    ├── vite.config.js
     ├── public/
     │   └── myfloor.ksplat
     ├── src/
@@ -83,17 +85,19 @@ See [`test/`](./test/README.md) for sample `myfloor` scene metadata, POI coordin
     │   │   ├── obstacles.js
     │   │   └── pois.js
     │   ├── navigation/
+    │   │   ├── pathRenderer.js
     │   │   ├── pathfinder.js
     │   │   └── voxelCollider.js
     │   └── ui/
     │       ├── blueprintModal.js
-    │       └── minimapRenderer.js
+    │       ├── minimapRenderer.js
+    │       └── searchUI.js
     └── tests/
         ├── spatial_engine.test.js
         ├── test_minimap_gta6.cjs
-        ├── test_navigation_fixes.cjs
+        ├── test_myfloor_browser_walkthrough.cjs
         ├── test_myfloor_collision.mjs
-        └── test_myfloor_browser_walkthrough.cjs
+        └── test_navigation_fixes.cjs
 ```
 
 ---
