@@ -18,16 +18,16 @@ SUBMISSION REPOSITORY & LIVE LINKS
    https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2
 
 3. Technical Abstract (PDF):
-   https://drive.google.com/file/d/1kgsg--VtIvRGHOoFlGfkjZkv_JH3vQCK/view?usp=sharing
+   https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing
 
-4. Narrated Walkthrough Video (MP4):
-   https://drive.google.com/file/d/1nF6EgkpQBGbJdQyIJWhwcwhd-UyK2DH3/view?usp=sharing
+4. Narrated Walkthrough Video (MP4 / Folder):
+   https://drive.google.com/drive/folders/10CzPKfxc79nTRogayNUlDwI7TqnEVrZk?usp=sharing
 
 5. Master Google Drive Submission Folder:
-   https://drive.google.com/drive/folders/1FgQqW-y3jFla3ysb4LY0sK8n-7_FsH7v?usp=sharing
+   https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing
 
 6. Raw 4K Video Captures Folder:
-   https://drive.google.com/drive/folders/1fqtCLYgKc-cwixGaLp_nDa-K8bxQUZAb?usp=sharing
+   https://drive.google.com/drive/folders/1A0JPKdpVtJ13wpoWwjN4FbwWg0pOSKpM?usp=sharing
 
 --------------------------------------------------------------------------------
 SUBMISSION DIRECTORY STRUCTURE
