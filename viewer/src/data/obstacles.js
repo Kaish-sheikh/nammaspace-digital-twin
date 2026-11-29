@@ -673,25 +673,25 @@ export const ENV_OBSTACLES = Object.freeze({
       id: 'apt_part_bed',
       name: 'Master Bedroom Left Partition Wall',
       minX: 1.1, maxX: 1.3, minZ: 1.5, maxZ: 5.8,
-      type: 'wall', desc: 'Master bedroom partition wall relocated next to sectional sofa'
+      type: 'wall', desc: 'Master bedroom partition wall relocated next to sectional sofa (purple vertical line, passage at z=0.5-1.5)'
     },
     {
-      id: 'apt_part_foyer_e',
-      name: 'Foyer East Divider Wall',
-      minX: 1.2, maxX: 6.3, minZ: 0.35, maxZ: 0.65,
-      type: 'wall', desc: 'Horizontal partition wall to the right of entrance foyer'
+      id: 'apt_part_living_n_left',
+      name: 'Living North Partition Wall (Left)',
+      minX: -4.1, maxX: -0.5, minZ: 0.35, maxZ: 0.65,
+      type: 'wall', desc: 'Living lounge north boundary wall (purple horizontal line)'
+    },
+    {
+      id: 'apt_part_living_n_right',
+      name: 'Living North Partition Wall (Right)',
+      minX: 0.5, maxX: 1.2, minZ: 0.35, maxZ: 0.65,
+      type: 'wall', desc: 'Living lounge north boundary wall right segment (purple horizontal line)'
     },
     {
       id: 'apt_part_foyer_corridor',
       name: 'East Foyer & Kitchen Corridor Wall',
-      minX: 2.55, maxX: 2.85, minZ: -5.8, maxZ: 0.5,
-      type: 'wall', desc: 'Vertical wall running along east side of foyer and kitchen'
-    },
-    {
-      id: 'apt_part_dining_w',
-      name: 'Dining West Boundary Wall',
-      minX: -2.55, maxX: -2.25, minZ: -3.2, maxZ: 0.5,
-      type: 'wall', desc: 'Vertical wall along west side of dining concourse'
+      minX: 3.05, maxX: 3.35, minZ: -5.8, maxZ: 0.5,
+      type: 'wall', desc: 'Vertical wall running along east side of foyer and kitchen (orange line)'
     },
     {
       id: 'apt_part_dining_n',
@@ -708,7 +708,7 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_part_study_w',
       name: 'Study Alcove Partition Wall',
-      minX: -4.25, maxX: -3.95, minZ: -1.2, maxZ: 5.8,
+      minX: -4.25, maxX: -3.95, minZ: 0.5, maxZ: 5.8,
       type: 'wall', desc: 'Vertical partition dividing study alcove from living room'
     },
     {
@@ -832,8 +832,8 @@ export const POI_APPROACH_POINTS = Object.freeze({
   // --- Apartment Showcase (6 POIs) ---
   apartment_entry_foyer: Object.freeze({ x: 1.80, z: -1.40 }),
   apartment_living_lounge: Object.freeze({ x: -0.50, z: 2.50 }),
-  apartment_dining_island: Object.freeze({ x: 0.70, z: -1.40 }),
-  apartment_master_bedroom: Object.freeze({ x: 2.20, z: 1.20 }),
+  apartment_dining_island: Object.freeze({ x: -0.50, z: -0.40 }),
+  apartment_master_bedroom: Object.freeze({ x: 3.50, z: 2.00 }),
   apartment_modern_kitchen: Object.freeze({ x: 0.20, z: -3.00 }),
   apartment_study_alcove: Object.freeze({ x: -4.80, z: 2.50 })
 });

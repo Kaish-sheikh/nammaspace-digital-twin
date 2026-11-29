@@ -840,15 +840,15 @@ const ENV_CONFIGS = {
     path: '/apartment.ksplat',
     size: '2.98M Splats',
     splatCount: '2,983,629 Splats',
-    fidelity: 'Photorealistic 3DGS (Floor-Leveled)',
+    fidelity: 'Photorealistic 3DGS (Ultra-Dense)',
     rotation: { x: 0, y: 0, z: 0 },
     position: { x: 0, y: 0, z: 0 },
     scale: { x: 1.0, y: 1.0, z: 1.0 },
-    splatScale: 1.0,
+    splatScale: 1.45,
     eyeHeight: 1.60,
     cameraPos: { x: 1.80, y: 1.60, z: -1.80 },
     cameraLook: { x: -0.40, y: 1.40, z: -0.20 },
-    splatAlphaRemovalThreshold: 1
+    splatAlphaRemovalThreshold: 0
   }
 };
 
@@ -1425,8 +1425,9 @@ function hideSceneLoader(expectedGen) {
 
 function applySplatScale(scale) {
   currentSplatScale = scale;
-  if (splatViewer && splatViewer.viewer && splatViewer.viewer.splatMesh) {
-    splatViewer.viewer.splatMesh.setSplatScale(scale);
+  const mesh = (splatViewer && splatViewer.splatMesh) || (splatViewer && splatViewer.viewer && splatViewer.viewer.splatMesh);
+  if (mesh && typeof mesh.setSplatScale === 'function') {
+    mesh.setSplatScale(scale);
   }
 }
 
@@ -1503,6 +1504,11 @@ function loadEnvironment(envKey, isInitial = false) {
     kernel2DSize: 0.25
   });
   splatViewer = targetViewer;
+  if (targetViewer.viewer && typeof targetViewer.viewer.onSplatMeshChanged === 'function') {
+    targetViewer.viewer.onSplatMeshChanged(() => {
+      applySplatScale(config.splatScale !== undefined ? config.splatScale : 1.0);
+    });
+  }
 
   targetViewer.rotation.set(config.rotation.x, config.rotation.y, config.rotation.z);
   targetViewer.position.set(config.position.x, config.position.y, config.position.z);

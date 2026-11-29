@@ -322,8 +322,8 @@ export const FLOOR_PLANS = {
         color: '#ec4899',
         fillColor: 'rgba(236, 72, 153, 0.14)',
         strokeColor: 'rgba(236, 72, 153, 0.55)',
-        bounds: { minX: 1.0, maxX: 3.6, minZ: -3.2, maxZ: 0.5 },
-        labelX: 2.3, labelZ: -1.3,
+        bounds: { minX: 1.0, maxX: 3.2, minZ: -3.2, maxZ: 0.5 },
+        labelX: 2.1, labelZ: -1.3,
         desc: 'Entryway foyer with key console and arrival hall.'
       },
       {
@@ -344,8 +344,8 @@ export const FLOOR_PLANS = {
         color: '#10b981',
         fillColor: 'rgba(16, 185, 129, 0.15)',
         strokeColor: 'rgba(16, 185, 129, 0.55)',
-        bounds: { minX: -0.4, maxX: 3.0, minZ: -5.8, maxZ: -3.2 },
-        labelX: 1.3, labelZ: -4.5,
+        bounds: { minX: -0.4, maxX: 3.2, minZ: -5.8, maxZ: -3.2 },
+        labelX: 1.4, labelZ: -4.5,
         desc: 'Quartz counters, induction hob, sink, and double-door fridge.'
       },
       {
@@ -355,7 +355,7 @@ export const FLOOR_PLANS = {
         color: '#38bdf8',
         fillColor: 'rgba(56, 189, 248, 0.14)',
         strokeColor: 'rgba(56, 189, 248, 0.55)',
-        bounds: { minX: -4.0, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
+        bounds: { minX: -4.1, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
         labelX: -1.4, labelZ: 3.2,
         desc: 'Spacious central living area with sectional sofa and media wall.'
       },
@@ -377,8 +377,8 @@ export const FLOOR_PLANS = {
         color: '#06b6d4',
         fillColor: 'rgba(6, 182, 212, 0.14)',
         strokeColor: 'rgba(6, 182, 212, 0.55)',
-        bounds: { minX: -6.4, maxX: -4.0, minZ: -1.2, maxZ: 5.8 },
-        labelX: -5.2, labelZ: 2.5,
+        bounds: { minX: -6.4, maxX: -2.4, minZ: -1.2, maxZ: 5.8 },
+        labelX: -4.5, labelZ: 2.5,
         desc: 'Quiet workstation desk and reference library.'
       }
     ],
@@ -390,13 +390,13 @@ export const FLOOR_PLANS = {
       { x1: -6.5, z1: 5.9, x2: -6.5, z2: -5.9, thickness: 0.18, type: 'outer' },
 
       // Partition Walls (Updated per architectural drawing)
-      { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Relocated bedroom boundary next to sofa
-      { x1: 1.2, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Horizontal partition right of foyer
-      { x1: 2.7, z1: -5.8, x2: 2.7, z2: 0.5, thickness: 0.14, type: 'inner' }, // East foyer and kitchen corridor wall
-      { x1: -2.4, z1: -3.2, x2: -2.4, z2: 0.5, thickness: 0.14, type: 'inner' }, // Dining west wall
+      { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Purple vertical line & bedroom partition (doorway at 0.5 to 1.5)
+      { x1: -4.1, z1: 0.5, x2: -0.5, z2: 0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal line (left of opening)
+      { x1: 0.5, z1: 0.5, x2: 1.2, z2: 0.5, thickness: 0.14, type: 'inner' },  // Purple horizontal line (right of opening)
+      { x1: 3.2, z1: -5.8, x2: 3.2, z2: 0.5, thickness: 0.14, type: 'inner' }, // Replaced with orange corridor wall
       { x1: -2.4, z1: -3.2, x2: -0.5, z2: -3.2, thickness: 0.14, type: 'inner' }, // Dining north wall
       { x1: -6.5, z1: -1.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // North-west corridor wall
-      { x1: -4.1, z1: -1.2, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' }, // Study vertical partition
+      { x1: -4.1, z1: 0.5, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' }, // Study vertical partition
       { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }  // Kitchen prep divider
     ],
     openings: [
