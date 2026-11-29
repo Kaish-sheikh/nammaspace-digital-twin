@@ -355,8 +355,8 @@ export const FLOOR_PLANS = {
         color: '#38bdf8',
         fillColor: 'rgba(56, 189, 248, 0.14)',
         strokeColor: 'rgba(56, 189, 248, 0.55)',
-        bounds: { minX: -4.1, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
-        labelX: -1.4, labelZ: 3.2,
+        bounds: { minX: -3.5, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
+        labelX: -1.2, labelZ: 3.2,
         desc: 'Spacious central living area with sectional sofa and media wall.'
       },
       {
@@ -377,8 +377,8 @@ export const FLOOR_PLANS = {
         color: '#06b6d4',
         fillColor: 'rgba(6, 182, 212, 0.14)',
         strokeColor: 'rgba(6, 182, 212, 0.55)',
-        bounds: { minX: -6.4, maxX: -2.4, minZ: -1.2, maxZ: 5.8 },
-        labelX: -4.5, labelZ: 2.5,
+        bounds: { minX: -6.4, maxX: -3.5, minZ: -1.2, maxZ: 5.8 },
+        labelX: -4.8, labelZ: 2.5,
         desc: 'Quiet workstation desk and reference library.'
       }
     ],
@@ -391,12 +391,15 @@ export const FLOOR_PLANS = {
 
       // Partition Walls (Updated per architectural drawing)
       { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Purple vertical line & bedroom partition (doorway at 0.5 to 1.5)
-      { x1: -4.1, z1: 0.5, x2: -0.5, z2: 0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal line (left of opening)
+      { x1: -3.5, z1: 0.5, x2: -0.5, z2: 0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal line (left of opening)
       { x1: 0.5, z1: 0.5, x2: 1.2, z2: 0.5, thickness: 0.14, type: 'inner' },  // Purple horizontal line (right of opening)
-      { x1: 3.2, z1: -5.8, x2: 3.2, z2: 0.5, thickness: 0.14, type: 'inner' }, // Replaced with orange corridor wall
+      { x1: 1.2, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Purple horizontal line above master bedroom
+      { x1: 3.2, z1: -5.8, x2: 3.2, z2: -0.5, thickness: 0.14, type: 'inner' }, // Corridor wall (yellow line segment removed)
+      { x1: 3.2, z1: -0.5, x2: 6.5, z2: -0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal divider right of foyer
       { x1: -2.4, z1: -3.2, x2: -0.5, z2: -3.2, thickness: 0.14, type: 'inner' }, // Dining north wall
+      { x1: -2.4, z1: -3.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // Purple dining west wall
       { x1: -6.5, z1: -1.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // North-west corridor wall
-      { x1: -4.1, z1: 0.5, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' }, // Study vertical partition
+      { x1: -3.5, z1: 0.5, x2: -3.5, z2: 5.9, thickness: 0.14, type: 'inner' }, // Orange line: Study vertical partition (replaces old boundary to left)
       { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }  // Kitchen prep divider
     ],
     openings: [

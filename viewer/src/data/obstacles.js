@@ -678,7 +678,7 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_part_living_n_left',
       name: 'Living North Partition Wall (Left)',
-      minX: -4.1, maxX: -0.5, minZ: 0.35, maxZ: 0.65,
+      minX: -3.5, maxX: -0.5, minZ: 0.35, maxZ: 0.65,
       type: 'wall', desc: 'Living lounge north boundary wall (purple horizontal line)'
     },
     {
@@ -688,10 +688,28 @@ export const ENV_OBSTACLES = Object.freeze({
       type: 'wall', desc: 'Living lounge north boundary wall right segment (purple horizontal line)'
     },
     {
+      id: 'apt_part_bed_n',
+      name: 'Master Bedroom North Wall',
+      minX: 1.2, maxX: 6.4, minZ: 0.35, maxZ: 0.65,
+      type: 'wall', desc: 'Master bedroom north boundary wall (purple horizontal line)'
+    },
+    {
       id: 'apt_part_foyer_corridor',
       name: 'East Foyer & Kitchen Corridor Wall',
-      minX: 3.05, maxX: 3.35, minZ: -5.8, maxZ: 0.5,
-      type: 'wall', desc: 'Vertical wall running along east side of foyer and kitchen (orange line)'
+      minX: 3.05, maxX: 3.35, minZ: -5.8, maxZ: -0.5,
+      type: 'wall', desc: 'Vertical wall running along east side of foyer and kitchen (yellow line segment removed)'
+    },
+    {
+      id: 'apt_part_foyer_e_h',
+      name: 'Foyer East Horizontal Divider',
+      minX: 3.2, maxX: 6.4, minZ: -0.65, maxZ: -0.35,
+      type: 'wall', desc: 'Horizontal partition wall to the east of foyer (purple line)'
+    },
+    {
+      id: 'apt_part_dining_w',
+      name: 'Dining West Boundary Wall',
+      minX: -2.55, maxX: -2.25, minZ: -3.2, maxZ: -1.2,
+      type: 'wall', desc: 'Vertical partition dividing dining concourse from west corridor (purple line)'
     },
     {
       id: 'apt_part_dining_n',
@@ -708,8 +726,8 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_part_study_w',
       name: 'Study Alcove Partition Wall',
-      minX: -4.25, maxX: -3.95, minZ: 0.5, maxZ: 5.8,
-      type: 'wall', desc: 'Vertical partition dividing study alcove from living room'
+      minX: -3.65, maxX: -3.35, minZ: 0.5, maxZ: 5.8,
+      type: 'wall', desc: 'Orange line: Vertical partition dividing study alcove from living room'
     },
     {
       id: 'apt_part_kit',
