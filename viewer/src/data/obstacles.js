@@ -668,24 +668,54 @@ export const ENV_OBSTACLES = Object.freeze({
       type: 'wall', desc: 'East exterior perimeter wall'
     },
 
-    // Interior Structural & Partition Walls
+    // Interior Structural & Partition Walls (Updated per user architectural layout)
     {
       id: 'apt_part_bed',
-      name: 'Master Bedroom Partition Wall',
-      minX: 2.6, maxX: 2.9, minZ: 1.0, maxZ: 5.8,
-      type: 'wall', desc: 'Master bedroom partition wall'
+      name: 'Master Bedroom Left Partition Wall',
+      minX: 1.1, maxX: 1.3, minZ: 1.5, maxZ: 5.8,
+      type: 'wall', desc: 'Master bedroom partition wall relocated next to sectional sofa'
     },
     {
-      id: 'apt_part_study',
+      id: 'apt_part_foyer_e',
+      name: 'Foyer East Divider Wall',
+      minX: 2.5, maxX: 6.3, minZ: 0.35, maxZ: 0.65,
+      type: 'wall', desc: 'Horizontal partition wall to the right of entrance foyer'
+    },
+    {
+      id: 'apt_part_dining_w',
+      name: 'Dining West Boundary Wall',
+      minX: -2.55, maxX: -2.25, minZ: -3.2, maxZ: 0.5,
+      type: 'wall', desc: 'Vertical wall along west side of dining concourse'
+    },
+    {
+      id: 'apt_part_dining_n',
+      name: 'Kitchen-Dining Boundary Wall',
+      minX: -2.4, maxX: -0.5, minZ: -3.35, maxZ: -3.05,
+      type: 'wall', desc: 'Horizontal partition between dining and north kitchen'
+    },
+    {
+      id: 'apt_part_study_n',
+      name: 'Study North Boundary Wall',
+      minX: -6.4, maxX: -4.0, minZ: 0.35, maxZ: 0.65,
+      type: 'wall', desc: 'Horizontal wall enclosing study alcove from north'
+    },
+    {
+      id: 'apt_part_study_w',
       name: 'Study Alcove Partition Wall',
-      minX: -4.3, maxX: -4.0, minZ: 2.0, maxZ: 5.8,
-      type: 'wall', desc: 'Study alcove partition wall'
+      minX: -4.25, maxX: -3.95, minZ: 2.0, maxZ: 5.8,
+      type: 'wall', desc: 'Vertical partition dividing study alcove from living room'
+    },
+    {
+      id: 'apt_part_living_div',
+      name: 'Living Alcove Divider',
+      minX: -4.0, maxX: -2.0, minZ: 1.85, maxZ: 2.15,
+      type: 'wall', desc: 'Horizontal interior divider wall in living lounge'
     },
     {
       id: 'apt_part_kit',
-      name: 'Kitchen Partition Counter Wall',
-      minX: -0.2, maxX: 0.1, minZ: -5.8, maxZ: -3.5,
-      type: 'wall', desc: 'Kitchen partition counter wall'
+      name: 'Kitchen Prep Counter Wall',
+      minX: -0.2, maxX: 0.05, minZ: -5.8, maxZ: -3.5,
+      type: 'wall', desc: 'Kitchen prep and plumbing divider wall'
     },
 
     // Physical Furniture & Fixtures
@@ -800,12 +830,12 @@ export const POI_APPROACH_POINTS = Object.freeze({
   milano_lounge: Object.freeze({ x: -0.50, z: -0.80 }),
 
   // --- Apartment Showcase (6 POIs) ---
-  apartment_entry_foyer: Object.freeze({ x: 2.20, z: -1.20 }),
-  apartment_living_lounge: Object.freeze({ x: -0.15, z: 2.50 }),
-  apartment_dining_island: Object.freeze({ x: 0.80, z: -1.50 }),
-  apartment_master_bedroom: Object.freeze({ x: 3.20, z: 3.50 }),
-  apartment_modern_kitchen: Object.freeze({ x: 1.20, z: -2.80 }),
-  apartment_study_alcove: Object.freeze({ x: -3.20, z: 2.50 })
+  apartment_entry_foyer: Object.freeze({ x: 2.00, z: -1.20 }),
+  apartment_living_lounge: Object.freeze({ x: -0.50, z: 2.50 }),
+  apartment_dining_island: Object.freeze({ x: 0.70, z: -1.40 }),
+  apartment_master_bedroom: Object.freeze({ x: 2.00, z: 1.00 }),
+  apartment_modern_kitchen: Object.freeze({ x: 0.20, z: -3.00 }),
+  apartment_study_alcove: Object.freeze({ x: -3.00, z: 3.00 })
 });
 
 /**

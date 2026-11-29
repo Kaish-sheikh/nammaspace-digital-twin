@@ -1,117 +1,165 @@
 # NammaSpace — 3D Digital Twin & Spatial Navigation Engine (Round 2)
 
 > **IIT Bombay Techfest 2026–27 | Namma Space Round 2 Submission**  
-> **Team ID:** `TM-F5DDFC6439C` | **Team Name:** Team Kaish | **Branch:** `round-2`
+> **Team ID:** `TM-F5DDFC6439C` | **Team Name:** Team Kaish  
+> **Participant:** Kaish Sheikh (`Guru Nanak Public School, Sector 21, Rourkela`)  
+> **Branch:** `round-2`
 
-- **Live WebGL App:** https://nammaspace-digital-twin.vercel.app
-- **GitHub (`round-2`):** https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2
+---
+
+## 🔗 Official Submission Links
+
+| Deliverable | URL |
+|---|---|
+| **Live WebGL App** | [https://nammaspace-digital-twin.vercel.app](https://nammaspace-digital-twin.vercel.app) |
+| **GitHub Repository (`round-2`)** | [https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2](https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2) |
+| **Google Drive Submission Folder** | [https://drive.google.com/drive/folders/1FgQqW-y3jFla3ysb4LY0sK8n-7_FsH7v?usp=sharing](https://drive.google.com/drive/folders/1FgQqW-y3jFla3ysb4LY0sK8n-7_FsH7v?usp=sharing) |
+| **Technical Abstract (PDF)** | [https://drive.google.com/file/d/1kgsg--VtIvRGHOoFlGfkjZkv_JH3vQCK/view?usp=sharing](https://drive.google.com/file/d/1kgsg--VtIvRGHOoFlGfkjZkv_JH3vQCK/view?usp=sharing) |
+| **Narrated Walkthrough Video (MP4)** | [https://drive.google.com/file/d/1nF6EgkpQBGbJdQyIJWhwcwhd-UyK2DH3/view?usp=sharing](https://drive.google.com/file/d/1nF6EgkpQBGbJdQyIJWhwcwhd-UyK2DH3/view?usp=sharing) |
+| **Raw 4K Video Captures Folder** | [https://drive.google.com/drive/folders/1fqtCLYgKc-cwixGaLp_nDa-K8bxQUZAb?usp=sharing](https://drive.google.com/drive/folders/1fqtCLYgKc-cwixGaLp_nDa-K8bxQUZAb?usp=sharing) |
 
 ---
 
 ## Overview
 
-NammaSpace transforms monocular smartphone 4K videos (`OnePlus 9R`, 30 fps) into a 1:1 metric-scale interactive **3D Gaussian Splatting (3DGS)** apartment digital twin (`myfloor`, `3,052,834` splats, `70.11 MB` `.ksplat`) running in desktop and mobile browsers.
+NammaSpace transforms unedited monocular smartphone 4K videos (`OnePlus 9R`, 3840×2160 @ 30 fps) into production-grade, metric-scale interactive **3D Gaussian Splatting (3DGS)** digital twins running at locked 60 FPS in standard desktop and mobile browsers.
 
-### Key Round 2 Features
-- **Photorealistic 3DGS Rendering:** Full unpruned `myfloor.ksplat` (`3.05M` splats) aligned via RANSAC floor-plane fitting (`eyeHeight = 1.60 m`).
-- **22.5°-Aligned OBB Collision & Wall-Sliding:** Custom 2D Circle-vs-OBB/AABB/Cylinder collision engine (`viewer/src/navigation/voxelCollider.js`) with 8-pass closest-point push-out, tangential velocity projection, safe-origin pinch fallback, and `C` toggle (perimeter walls remain active when interior collision is off).
-- **A* Obstacle-Avoiding Pathfinding:** `0.20 m` grid A* planner (`viewer/src/navigation/pathfinder.js`) with `0.35 m` dual-orthogonal clearance, line-of-sight smoothing, Catmull-Rom AR floor ribbon, and 7 tagged POIs across the living/study bay, bedrooms, dining concourse, NW washbasin alcove, NE kitchen, and South entrance foyer.
-- **Spatial GPS & 2D Architectural Blueprint:** GTA-style heading-up radar (`viewer/src/ui/minimapRenderer.js`) and interactive 2D CAD Blueprint modal (`M` key, `viewer/src/ui/blueprintModal.js`) synced with the 22.5° room zones and furniture OBBs.
+The platform showcases two complete photorealistic environments:
+1. **My Floor Digital Twin (`myfloor.ksplat`)**: `3,052,834` splats (`70.11 MB`), mapped to an authentic 22.5°-rotated real-world floor layout with 7 functional zones and 22.5°-aligned Oriented Bounding Box (OBB) sliding collision.
+2. **Apartment Digital Twin (`apartment.ksplat`)**: `2,983,629` splats (`68.43 MB`), featuring an executive 6-zone residence with custom partition walls, furniture colliders, and high-precision spatial pathfinding.
+
+Both environments load dynamically without full-page refreshes via the **Multi-Environment Space Switcher** or direct deep-links (`?env=apartment` / `?env=myfloor`).
 
 ---
 
-## Quick Start (Local Setup)
+## Key Round 2 Innovations
 
-### Prerequisites
-- **Node.js** `>= 18` and **npm**
-- Modern desktop/mobile browser with WebGL 2.0 (Chrome / Edge recommended)
+### 1. Photorealistic 3DGS Compression & RANSAC Leveling
+- Monocular video frames trained via Postshot v1.1.69 radiance fields.
+- Floor planes leveled to exact metric elevation ($Y = 0.0$ at floor, $+Y$ up) using custom Python RANSAC plane fitting.
+- Compressed to binary `.ksplat` format with zero visual loss, keeping both models under `70 MB` (strictly below GitHub's `100 MB` limit).
 
-### Install & Run
-```bash
-cd viewer
-npm install
-npm run dev
-```
-Open `http://localhost:5173/` in your browser.
+### 2. High-Precision Sliding Collision Engine
+- Custom 2D Circle-vs-OBB/AABB sliding collision solver (`viewer/src/navigation/voxelCollider.js`) with 8-pass iterative push-out.
+- Continuous tangential velocity redirection prevents camera hitching, corner snagging, or penetration through walls and furniture.
+- **Collision Toggle (`C`)**: Allows soft navigation through interior furniture while permanently preserving solid exterior boundary containment.
 
-### Production Build
-```bash
-cd viewer
-npm run build
-```
+### 3. Obstacle-Aware A* Grid Pathfinding & AR Ribbon Guidance
+- 8-connected grid pathfinder (`viewer/src/navigation/pathfinder.js`) operating at $0.25\text{ m}$ resolution with $0.35\text{ m}$ dual-orthogonal clearance to prevent diagonal corner-cutting.
+- Centripetal Catmull-Rom spline smoothing renders an illuminated AR floor ribbon elevated at $Y = 0.045\text{ m}$ with travelling guide arrows.
+- Turn-by-turn Spatial GPS guidance banner displays live distance ($1.3\text{ m/s}$ walking velocity) and direction to destination.
 
-### Run Verification & Sample Tests
-```bash
-# Unit & OBB collision / A* routing checks for myfloor
-node viewer/tests/spatial_engine.test.js
-node viewer/tests/test_minimap_gta6.cjs
-node viewer/tests/test_navigation_fixes.cjs
-node viewer/tests/test_myfloor_collision.mjs
-```
-See [`test/`](./test/README.md) for sample `myfloor` scene metadata, POI coordinates, and OBB geometry used by the viewer.
+### 4. Dual-Mode Spatial GPS & Architectural Blueprint
+- **Dynamic Minimap Radar (`M`)**: Heading-up dynamic radar rotates smoothly beneath the player with contextual auto-zoom based on movement speed.
+- **2D Architectural Blueprint (`Shift+M`)**: Interactive CAD blueprint overlay displaying color-coded functional zones, wall lines, and furniture footprints with pan, zoom, and one-click teleportation.
+
+### 5. Multi-Mode Cinematic Views
+- **Dollhouse Orbit Mode (`V`)**: Lifts camera into an aerial perspective with environment-specific focal framing and orbit damping.
+- **Cinematic Drone Tour (`T`)**: Automated spline-driven camera flight across registered landmarks.
+- **Landmark Search (`/`)**: Instant keyword filtering across all room zones, equipment, and points of interest.
 
 ---
 
 ## Controls
-- `W A S D` / Arrow keys: Walk (`Shift` to sprint)
-- Click canvas / Drag mouse: Look around (`Wheel Click` or `Esc` to release pointer)
-- `/`: Search POIs, rooms, and appliances
-- `M`: Toggle 2D Architectural Blueprint
-- `C`: Toggle interior furniture collision (`Collision: ON / OFF`)
-- `T`: Toggle automated cinematic tour
-- `R`: Reset camera to spawn
+
+| Input | Action |
+|---|---|
+| `W`, `A`, `S`, `D` / Arrow Keys | Walk forward, left, backward, right (`Shift` to sprint) |
+| Mouse Drag / Click Canvas | Look around (`Esc` to release pointer lock) |
+| `/` | Focus search bar across POIs, rooms, and appliances |
+| `M` | Expand / collapse GTA-style dynamic minimap radar |
+| `Shift + M` | Open interactive 2D Architectural CAD Blueprint modal |
+| `C` | Toggle interior furniture collision (`Collision: ON / OFF`) |
+| `V` | Toggle Dollhouse Orbit perspective |
+| `T` | Toggle automated cinematic drone tour |
+| `R` | Reset camera position to room entrance spawn |
+
+---
+
+## Local Development & Testing
+
+### Prerequisites
+- **Node.js** `>= 18.0.0`
+- **npm** `>= 9.0.0`
+- WebGL 2.0 capable browser (Google Chrome, Microsoft Edge, Brave)
+
+### Installation & Run
+```bash
+# Clone the round-2 branch
+git clone -b round-2 https://github.com/Kaish-sheikh/nammaspace-digital-twin.git
+cd nammaspace-digital-twin/viewer
+
+# Install dependencies
+npm install
+
+# Start local development server
+npm run dev
+```
+Open [http://localhost:5173/](http://localhost:5173/) or [http://localhost:5173/?env=apartment](http://localhost:5173/?env=apartment) in your browser.
+
+### Production Build
+```bash
+npm run build
+```
+
+### Automated Test Suite
+```bash
+# Run all 154 unit and spatial engine tests
+node tests/spatial_engine.test.js
+node tests/test_minimap_gta6.cjs
+node tests/test_navigation_fixes.cjs
+node tests/test_myfloor_collision.mjs
+node tests/test_apartment_collision.mjs
+```
 
 ---
 
 ## Project Structure
 ```text
-├── README.md
-├── package.json
-├── test/
-│   ├── README.md
-│   └── sample_myfloor_scene.json
+nammaspace-digital-twin/
+├── README.md                          # Competition overview & documentation
+├── package.json                       # Root script orchestrator
 └── viewer/
-    ├── index.html
-    ├── package.json
-    ├── package-lock.json
-    ├── vite.config.js
+    ├── index.html                     # WebGL canvas shell & HUD telemetry
+    ├── vite.config.js                 # Vite configuration (port 5173)
     ├── public/
-    │   └── myfloor.ksplat
+    │   ├── myfloor.ksplat             # My Floor 3DGS model (3.05M splats, 70.11 MB)
+    │   ├── apartment.ksplat           # Apartment 3DGS model (2.98M splats, 68.43 MB)
+    │   └── favicon.svg                # Application branding
     ├── src/
-    │   ├── main.js
-    │   ├── style.css
+    │   ├── main.js                    # Core Three.js render loop & space switcher
+    │   ├── style.css                  # HUD, minimap & blueprint styling
     │   ├── data/
-    │   │   ├── floorplans.js
-    │   │   ├── obstacles.js
-    │   │   └── pois.js
+    │   │   ├── floorplans.js          # Architectural zones & wall geometries
+    │   │   ├── obstacles.js           # OBB/AABB collision barriers & approach points
+    │   │   └── pois.js                # Points of interest metadata & tags
     │   ├── navigation/
-    │   │   ├── pathRenderer.js
-    │   │   ├── pathfinder.js
-    │   │   └── voxelCollider.js
+    │   │   ├── pathfinder.js          # 8-connected A* search & spline builder
+    │   │   ├── pathRenderer.js        # AR floor ribbon & directional arrows
+    │   │   └── voxelCollider.js       # Circle-vs-OBB sliding collision solver
     │   └── ui/
-    │       ├── blueprintModal.js
-    │       ├── minimapRenderer.js
-    │       └── searchUI.js
+    │       ├── blueprintModal.js      # 2D CAD blueprint modal (Shift+M)
+    │       ├── minimapRenderer.js     # Heading-up radar engine (M)
+    │       └── searchUI.js            # POI autocomplete search controller
     └── tests/
-        ├── spatial_engine.test.js
-        ├── test_minimap_gta6.cjs
-        ├── test_myfloor_browser_walkthrough.cjs
-        ├── test_myfloor_collision.mjs
-        └── test_navigation_fixes.cjs
+        ├── spatial_engine.test.js     # Collision & vector slide test suite
+        ├── test_minimap_gta6.cjs      # Dynamic radar minimap test suite
+        ├── test_navigation_fixes.cjs  # AR ribbon & pin surface test suite
+        ├── test_myfloor_collision.mjs # 22.5° OBB myfloor collision suite
+        └── test_apartment_collision.mjs # Apartment boundary & A* navigation suite
 ```
 
 ---
 
-## Open-Source & Third-Party Credits (Commercial Use Allowed)
+## Open-Source & Tooling Credits
 
 | Tool / Library | Version | Purpose | License |
 |---|---|---|---|
 | [Three.js](https://threejs.org/) | `^0.186.1` | WebGL rendering, camera, raycasting & controls | MIT |
-| [@mkkellogg/gaussian-splats-3d](https://github.com/mkkellogg/GaussianSplats3D) | `^0.4.7` | 3DGS `.ksplat` streaming & WebGL splat sorting | MIT |
-| [GSAP](https://gsap.com/) | `^3.15.1` | Smooth camera flight & UI transitions | GSAP Standard License |
-| [Vite](https://vite.dev/) | `^8.3.0` | Build tooling & local dev server | MIT |
+| [@mkkellogg/gaussian-splats-3d](https://github.com/mkkellogg/GaussianSplats3D) | `^0.4.7` | 3DGS `.ksplat` streaming & WebGL sorting | MIT |
+| [GSAP](https://gsap.com/) | `^3.15.1` | Smooth camera easing & UI transitions | Standard |
+| [Vite](https://vite.dev/) | `^8.3.0` | Build tooling & hot-module dev server | MIT |
 | [Jawset Postshot](https://www.jawset.com/) | Desktop | 3DGS reconstruction from monocular 4K video | Commercial EULA |
-| [FFmpeg](https://ffmpeg.org/) | `8.1.1` | Video stream inspection & frame extraction | LGPL / GPL |
-| [Vercel](https://vercel.com/) | Cloud | Static production hosting | Commercial Hosting |
+| [Vercel](https://vercel.com/) | Cloud | Global Edge static CDN hosting | Cloud Platform |
 
-*(No API keys or private credentials are stored in this repository.)*
+*(No private API keys, proprietary tokens, or environment credentials are required or stored in this repository.)*

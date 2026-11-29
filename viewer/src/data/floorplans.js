@@ -355,8 +355,8 @@ export const FLOOR_PLANS = {
         color: '#38bdf8',
         fillColor: 'rgba(56, 189, 248, 0.14)',
         strokeColor: 'rgba(56, 189, 248, 0.55)',
-        bounds: { minX: -4.0, maxX: 2.6, minZ: 0.5, maxZ: 5.8 },
-        labelX: -0.7, labelZ: 3.2,
+        bounds: { minX: -4.0, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
+        labelX: -1.4, labelZ: 3.2,
         desc: 'Spacious central living area with sectional sofa and media wall.'
       },
       {
@@ -366,8 +366,8 @@ export const FLOOR_PLANS = {
         color: '#8b5cf6',
         fillColor: 'rgba(139, 92, 246, 0.14)',
         strokeColor: 'rgba(139, 92, 246, 0.55)',
-        bounds: { minX: 2.6, maxX: 6.4, minZ: 0.5, maxZ: 5.8 },
-        labelX: 4.5, labelZ: 3.2,
+        bounds: { minX: 1.2, maxX: 6.4, minZ: 0.5, maxZ: 5.8 },
+        labelX: 3.8, labelZ: 3.2,
         desc: 'King-size platform bed, wardrobe, and east window.'
       },
       {
@@ -377,8 +377,8 @@ export const FLOOR_PLANS = {
         color: '#06b6d4',
         fillColor: 'rgba(6, 182, 212, 0.14)',
         strokeColor: 'rgba(6, 182, 212, 0.55)',
-        bounds: { minX: -6.4, maxX: -4.0, minZ: 1.5, maxZ: 5.8 },
-        labelX: -5.2, labelZ: 3.6,
+        bounds: { minX: -6.4, maxX: -4.0, minZ: 0.5, maxZ: 5.8 },
+        labelX: -5.2, labelZ: 3.2,
         desc: 'Quiet workstation desk and reference library.'
       }
     ],
@@ -389,15 +389,21 @@ export const FLOOR_PLANS = {
       { x1: 6.5, z1: 5.9, x2: -6.5, z2: 5.9, thickness: 0.18, type: 'outer' },
       { x1: -6.5, z1: 5.9, x2: -6.5, z2: -5.9, thickness: 0.18, type: 'outer' },
 
-      // Partition Walls
-      { x1: 2.7, z1: 1.0, x2: 2.7, z2: 5.9, thickness: 0.14, type: 'inner' },
-      { x1: -4.1, z1: 2.0, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' },
-      { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }
+      // Partition Walls (Updated per architectural drawing)
+      { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Relocated bedroom boundary next to sofa
+      { x1: 2.5, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Horizontal partition right of foyer
+      { x1: -2.4, z1: -3.2, x2: -2.4, z2: 0.5, thickness: 0.14, type: 'inner' }, // Dining west wall
+      { x1: -2.4, z1: -3.2, x2: -0.5, z2: -3.2, thickness: 0.14, type: 'inner' }, // Dining north wall
+      { x1: -6.5, z1: 0.5, x2: -4.1, z2: 0.5, thickness: 0.14, type: 'inner' },  // Study north wall
+      { x1: -4.1, z1: 2.0, x2: -2.0, z2: 2.0, thickness: 0.14, type: 'inner' },  // Living alcove divider
+      { x1: -4.1, z1: 2.0, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' },  // Study vertical partition
+      { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }  // Kitchen prep divider
     ],
     openings: [
       { id: 'apt_door_main', name: 'Main Foyer Entryway', x1: 2.8, z1: -2.8, x2: 2.8, z2: -1.8, thickness: 0.10, type: 'entrance' },
-      { id: 'apt_door_bedroom', name: 'Bedroom Access Passage', x1: 2.7, z1: 0.5, x2: 2.7, z2: 1.4, thickness: 0.10, type: 'doorway' },
-      { id: 'apt_window_living', name: 'South Living Window Wall', x1: -2.5, z1: 5.9, x2: 1.5, z2: 5.9, thickness: 0.10, type: 'window' }
+      { id: 'apt_door_bedroom', name: 'Bedroom Access Passage', x1: 1.2, z1: 0.5, x2: 1.2, z2: 1.5, thickness: 0.10, type: 'doorway' },
+      { id: 'apt_door_kitchen', name: 'Kitchen Access Passage', x1: -0.5, z1: -3.2, x2: 0.5, z2: -3.2, thickness: 0.10, type: 'doorway' },
+      { id: 'apt_window_living', name: 'South Living Window Wall', x1: -2.5, z1: 5.9, x2: 0.5, z2: 5.9, thickness: 0.10, type: 'window' }
     ],
     furniture: [
       { id: 'apt_f_couch', name: 'Sectional Sofa', minX: -1.8, maxX: 0.8, minZ: 3.2, maxZ: 5.0, color: '#38bdf8' },
