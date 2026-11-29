@@ -1,76 +1,113 @@
-# NammaSpace Walkthrough Narration Script (~3:45 – 4:00)
+# Super Easy & Casual Narration Script (~3:30 to 4:00 minutes)
 
 **Speaker:** Kaish Sheikh (`Guru Nanak Public School, Sector-21, Rourkela`)  
 **Team ID:** `TM-F5DDFC6439C` | **Team Name:** Team Kaish  
-**File Name:** `walkthrough_video_TM-F5DDFC6439C.mp4` (Target duration: 3:30 – 4:00)  
+**File Name:** `walkthrough_video_TM-F5DDFC6439C.mp4`
 
-*(Tip: Speak in a relaxed, friendly, and conversational tone, just like talking to a friend or judge. Follow the `[action tags]` on your screen as you speak.)*
-
----
-
-### Part 1: Intro & What You're Looking At (0:00 – 0:40)
-
-**[Start on your desktop showing your browser or Google Drive folder]**
-> "Hey everyone! I'm Kaish Sheikh from Team Kaish — Team ID TM-F5DDFC6439C — and I'm a student at Guru Nanak Public School in Rourkela. This is my Round 2 submission for Namma Space: our high-performance 3D Gaussian Splatting digital twin, running 100% inside the browser at locked 60 frames per second."
-
-**[Open `https://nammaspace-digital-twin.vercel.app` (or `localhost:5173/`)]**
-> "Right as you open the link, it drops you directly into our brand-new Apartment digital twin. It streams nearly 3 million Gaussian splats in just a couple seconds — no heavy downloads, no installs, and no fancy GPU required."
+> 💡 **Kaish's Speaking Tips:**
+> - Speak naturally, just like explaining a cool game to a friend.
+> - Take a breath at each bullet point.
+> - Keep your pace steady and relaxed — you have plenty of time!
 
 ---
 
-### Part 2: How I Captured the Apartment on My Phone (0:40 – 1:30)
+### 1. Introduction (0:00 – 0:35)
 
-**[Show `capture_log.xlsx` or one of the raw 4K MP4 videos in your `raw_capture/` folder]**
-> "To capture this space, I didn't have any expensive LiDAR gear — just my everyday OnePlus 9R phone. I locked the exposure and shot unedited 4K video across eight carefully planned passes."
->
-> "First, I did a quick walkthrough scan and an evening lighting check to understand how the indoor lights bounce off the walls. Then I did my main multi-height passes: an eye-level pass through the foyer and living room, a close-up pass around the modular kitchen counters and dining set, and an eight-minute continuous loop that tied all six rooms together with tons of overlap."
->
-> "To finish it off, I did dedicated passes for the bedroom and study desk, an upward-angled pass for the ceiling fixtures, and a downward pass for the floor tiles and door sills — capturing over thirty-eight minutes of raw 4K footage."
+**[Show screen / browser window]**
 
-**[Switch back to the browser showing the loading screen or canvas]**
-> "I trained the radiance field using Postshot with Splat3 at a hundred thousand steps, ending up with 2.98 million splats. Then I wrote a custom Python script using RANSAC plane fitting to level the floor perfectly so Y equals zero is the ground. Finally, I packed it into an optimized 68-megabyte `.ksplat` file — well under GitHub's 100MB limit."
+"Hi everyone! My name is Kaish Sheikh from Team Kaish, Team ID **TM-F5DDFC6439C**. I am a student at Guru Nanak Public School in Rourkela.
 
----
+Today, I’m excited to show you our Round 2 project for NammaSpace — a real-time 3D Gaussian Splatting digital twin that runs right inside your web browser at a smooth 60 frames per second."
 
-### Part 3: Live Walkthrough & Collision Sliding (1:30 – 2:30)
+**[Show the live site loading]**
 
-**[Click "ENTER DIGITAL TWIN" and begin walking with `WASD`]**
-> "Alright, let's step inside! We spawn right in the Arrival Foyer at natural human eye level. You can look around with your mouse and walk using WASD, exactly like a first-person game."
-
-**[Walk forward through the open entrance hallway into the Living Lounge]**
-> "Walking through the entrance hallway brings us right into the central living lounge. The corridor is nice and wide, completely clear of snags."
-
-**[Walk directly into the edge of the Sectional Sofa to show smooth sliding]**
-> "Now watch what happens when I walk straight into the sectional sofa or along the walls — you don't glitch through the furniture or get trapped in corners. I built a continuous 2D sliding collision solver that pushes your camera smoothly along the obstacle's tangent, so moving around feels completely natural."
-
-**[Turn north into the Modular Chef Kitchen and Dining Concourse]**
-> "Heading over here, we have the dining concourse and the modular chef kitchen, with the quartz countertops, induction hob, and fridge — all mapped with authentic physical boundaries."
+"When you open the website, it loads our brand-new Apartment twin in just a few seconds. There are almost 3 million 3D splats here, but you don't need any download or expensive graphics card to explore it."
 
 ---
 
-### Part 4: 2D Blueprint, Minimap & A* Navigation (2:30 – 3:20)
+### 2. How I Captured the Space (0:35 – 1:20)
 
-**[Press `Shift+M` to open the 2D Architectural CAD Blueprint Modal]**
-> "If you press `Shift+M`, the full 2D Architectural CAD Blueprint pops right up. You can see all six functional zones color-coded: the Foyer, Dining Concourse, Modular Kitchen, Living Lounge, Master Bedroom, and Study Alcove. You can pan and zoom, or just click any room to teleport there instantly."
+**[Show the raw video files or capture log table]**
 
-**[Press `Esc` to close Blueprint, then press `/` to open search and type "Master Bedroom"]**
-> "Pressing `/` opens our instant spatial search. Let's type 'Master Bedroom' and hit Navigate."
+"To capture this apartment, I didn’t use any expensive LiDAR cameras. I simply used my everyday OnePlus 9R phone.
 
-**[Show glowing AR floor ribbon and top-right GPS radar as you walk toward the bedroom]**
-> "Notice the glowing AR ribbon drawn along the floor. That's powered by an 8-connected obstacle-avoiding A* pathfinder with a 35-centimeter clearance margin so you never clip corners. And check out the top-right corner — our GTA-style mini-map radar and GPS banner track your heading and update your walking distance in real time."
+I locked the camera exposure and recorded raw 4K video across 8 different walking passes:
+- I started with a quick overview walk to see how the room lighting looks.
+- Next, I did eye-level passes through the foyer and living room.
+- Then, I did close-up circles around the kitchen counters, dining table, bedroom, and study desk.
+- Finally, I tilted my phone up to catch the ceiling lights, and down to capture the floor tiles.
+
+Overall, I collected over 38 minutes of high-resolution 4K video with plenty of overlap between rooms."
+
+**[Show the 3D model on screen]**
+
+"I processed the data using Gaussian Splatting with Postshot, generating around 3 million splats. I then used a Python script to level the floor so you walk on a flat ground plane, and compressed everything into a clean 68-megabyte file that loads instantly on the web."
 
 ---
 
-### Part 5: Aerial Views & Dual Environment Switcher (3:20 – 4:00)
+### 3. Walking & Collision System (1:20 – 2:15)
 
-**[Press `V` for Dollhouse Orbit Mode]**
-> "Pressing `V` lifts us up into Dollhouse Orbit mode, giving you a full aerial bird's-eye view of the entire apartment layout."
+**[Click inside the 3D viewer and walk with W-A-S-D]**
 
-**[Press `C` to show collision toggle]**
-> "Pressing `C` toggles collision off if you want to fly right up to furniture for a close inspection, while always keeping you inside the outer property boundary."
+"Now, let's step inside! 
 
-**[Click the "My Floor (3.05M)" button in the top navbar]**
-> "And the best part: with one click on the top switcher, we can seamlessly switch over to our 3.05-million splat My Floor digital twin, featuring its 22.5-degree rotated real-world floorplan. Both digital twins are live, interactive, and rock-solid on Vercel."
+We spawn right at the front door at natural eye level. You can look around using your mouse and walk around using the W-A-S-D keys, just like a video game."
 
-**[Quick closing]**
-> "Thank you so much to the IIT Bombay Techfest team for this opportunity! I'm Kaish Sheikh from Team Kaish, Team ID TM-F5DDFC6439C."
+**[Walk forward into the Living Room]**
+
+"As we walk down the hallway, we enter the main living room. The hallway is completely open and easy to walk through."
+
+**[Walk straight into the sofa to show collision]**
+
+"Now, take a look at what happens when I walk into the sofa or against the walls. 
+
+You don't glitch through the furniture, and you don't get stuck. I built a custom collision sliding system. When you hit an object, it gently slides you along the side, so walking around feels super smooth and natural."
+
+**[Look at the kitchen and dining area]**
+
+"Over here, we have the kitchen and dining area with the fridge and countertops, all protected by accurate collision boundaries."
+
+---
+
+### 4. Blueprint, Search & GPS Navigation (2:15 – 3:15)
+
+**[Press Shift+M to open the 2D Blueprint]**
+
+"Next, if you press **Shift + M**, our 2D Architectural Blueprint opens up.
+
+Here, you can see all six rooms clearly color-coded: the Foyer, Kitchen, Dining, Living Room, Bedroom, and Study. You can zoom in and out, or simply click any room to teleport there right away."
+
+**[Press Escape to close, then press / to open search]**
+
+"Pressing the **forward slash (/)** opens up our smart search bar. 
+
+Let's type **Master Bedroom** and click **Navigate**."
+
+**[Follow the glowing AR ribbon on the floor]**
+
+"Right away, you see this glowing AR ribbon on the floor. 
+
+This is calculated in real time using an A-star pathfinding algorithm. It automatically finds the shortest path while avoiding all tables, sofas, and walls.
+
+Also, look at the top-right corner — we have a real-time GPS minimap that shows your exact position and direction as you walk."
+
+---
+
+### 5. Extra Views & Conclusion (3:15 – 3:50)
+
+**[Press V for Dollhouse view]**
+
+"If you press **V**, you switch to Dollhouse Orbit mode. This gives you a complete top-down view of the entire apartment."
+
+**[Click the switcher button on top to show My Floor]**
+
+"We also have a quick switcher at the top. With one click, you can switch over to our other digital twin — **My Floor** — which has its own full 3-million-splat model and floorplan."
+
+**[Closing statement]**
+
+"Everything you see here is fully deployed, responsive on both desktop and mobile, and open source on GitHub.
+
+Thank you so much to the IIT Bombay Techfest judges for this amazing opportunity! Once again, I am Kaish Sheikh from Team Kaish, Team ID TM-F5DDFC6439C."
+
+---
+*(End of video)*
