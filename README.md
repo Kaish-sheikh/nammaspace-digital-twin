@@ -57,9 +57,9 @@ Every photon was captured on-site inside physical real-world residential spaces 
   - `R04_APT_SurveyPass_173809.mp4` (1:36, 459 MB): Preliminary boundary scan establishing room limits.
   - `R05_APT_EveningPass_210810.mp4` (0:37, 116 MB): Evening/night lighting calibration pass.
   - `R06_APT_LivingFoyerConcourse_182159.mp4` (5:55, 1.1 GB): Eye-level traversal through Entrance Foyer, Living Lounge, and concourse.
-  - `R07_APT_KitchenDiningPass_182756.mp4` (5:31, 1.0 GB): Close inspection of kitchen countertops, induction hob, and dining set.
+  - `R07_APT_BedroomStudyDetail_182756.mp4` (5:31, 1.0 GB): Dedicated pass covering Master Bedroom Suite, platform bed, and study alcove.
   - `R08_APT_FullPerimeterLoop_182824.mp4` (8:13, 1.5 GB): Comprehensive 8-minute continuous loop tying all 6 rooms together with &gt;75% visual overlap.
-  - `R09_APT_BedroomStudyDetail_184216.mp4` (1:37, 305 MB): Close-range pass of king bed platform and study desk.
+  - `R09_APT_KitchenDiningPass_184216.mp4` (1:37, 305 MB): Close inspection of kitchen countertops, induction hob, and dining set.
   - `R10_APT_CeilingFixturesPass_184938.mp4` (3:14, 608 MB): Upward-angled pass covering ceiling cornices, beams, and recessed lighting.
   - `R11_APT_FloorThresholdPass_184943.mp4` (0:59, 186 MB): Downward floor sweep capturing tile grout lines, baseboards, and door sills.
   - *Plus My Floor passes `R01_GF_MidPass.mp4`, `R02_GF_UpperPass.mp4`, and `R03_GF_LowerObjectPass.mp4`.*
