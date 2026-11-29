@@ -234,7 +234,11 @@ export function findAStarPath(start, target, obstacles = [], roomBound = 10, ste
       const wz = toWorld(nr);
 
       // Environment boundaries check
-      if (Math.abs(wx) > roomBound || Math.abs(wz) > roomBound) continue;
+      if (typeof roomBound === 'object' && roomBound !== null) {
+        if (wx < roomBound.minX || wx > roomBound.maxX || wz < roomBound.minZ || wz > roomBound.maxZ) continue;
+      } else if (typeof roomBound === 'number') {
+        if (Math.abs(wx) > roomBound || Math.abs(wz) > roomBound) continue;
+      }
 
       // Obstacle clearance margin check
       if (isBlocked(wx, wz, obstacles, clearance)) continue;

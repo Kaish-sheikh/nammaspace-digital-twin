@@ -72,7 +72,8 @@ export const ENVIRONMENT_BOUNDS = Object.freeze({
   studio: { minX: -3.2, maxX: 3.2, minZ: -3.2, maxZ: 3.8 },
   atrium: { minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 },
   garden: { minX: -5.5, maxX: 5.5, minZ: -5.5, maxZ: 5.5 },
-  myfloor: { minX: -5.5, maxX: 6.5, minZ: -7.5, maxZ: 7.5 }
+  myfloor: { minX: -5.5, maxX: 6.5, minZ: -7.5, maxZ: 7.5 },
+  apartment: { minX: -6.8, maxX: 6.8, minZ: -6.2, maxZ: 6.2 }
 });
 
 // ==========================================
@@ -681,6 +682,104 @@ export const NAMMASPACE_POIS = Object.freeze({
       color: 0xf59e0b,
       iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"></path><path d="M2 15h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>',
       searchTags: ['waiting', 'lounge', 'seating', 'sofa', 'tea', 'relaxation'],
+      status: 'Available'
+    }
+  ],
+  apartment: [
+    {
+      id: 'apartment_entry_foyer',
+      title: 'Main Entrance & Foyer',
+      category: 'zone',
+      badge: 'FOYER',
+      roomName: 'Arrival Gallery',
+      boothId: 'APT-ENT-01',
+      capacity: '2-3 Persons',
+      desc: 'Main apartment entrance foyer featuring entryway credenza, full-length mirror, and arrival key-drop console.',
+      keyEquipment: ['Entryway Credenza Console', 'Full-Length Beveled Mirror', 'Coat & Umbrella Rack', 'Access Keypad'],
+      pos: { x: 2.50, y: 0.8, z: -2.00 },
+      color: 0xec4899,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
+      searchTags: ['entrance', 'foyer', 'door', 'entry', 'hallway', 'arrival', 'welcome'],
+      status: 'Available'
+    },
+    {
+      id: 'apartment_living_lounge',
+      title: 'Living Lounge & Entertainment',
+      category: 'zone',
+      badge: 'LIVING',
+      roomName: 'Living Space',
+      boothId: 'APT-LIV-01',
+      capacity: '4-6 Persons',
+      desc: 'Spacious central living area with contemporary sectional sofa, media credenza, and ambient panoramic illumination.',
+      keyEquipment: ['Sectional Sofa Ensemble', '4K Smart Media Display', 'Designer Coffee Table', 'Acoustic Soundbar'],
+      pos: { x: -0.50, y: 0.8, z: 3.80 },
+      color: 0x38bdf8,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"></path><path d="M2 15h20v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"></path></svg>',
+      searchTags: ['living', 'lounge', 'sofa', 'tv', 'entertainment', 'couch', 'seating'],
+      status: 'Available'
+    },
+    {
+      id: 'apartment_dining_island',
+      title: 'Dining & Central Island',
+      category: 'zone',
+      badge: 'DINING',
+      roomName: 'Dining Concourse',
+      boothId: 'APT-DIN-01',
+      capacity: '4-6 Persons',
+      desc: 'Central dining space with modern dining table set and transition corridor connecting culinary and living wings.',
+      keyEquipment: ['6-Seater Hardwood Dining Table', 'Ergonomic Dining Chairs', 'Pendant Chandelier', 'Serving Island'],
+      pos: { x: -0.50, y: 0.8, z: -1.80 },
+      color: 0xf59e0b,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>',
+      searchTags: ['dining', 'table', 'chairs', 'island', 'eating', 'meal', 'food'],
+      status: 'Available'
+    },
+    {
+      id: 'apartment_master_bedroom',
+      title: 'Master Bedroom Suite',
+      category: 'room',
+      badge: 'BEDROOM',
+      roomName: 'East Wing Suite',
+      boothId: 'APT-BED-01',
+      capacity: '2 Persons',
+      desc: 'Private master bedroom suite with king-size bed, nightstands, integrated wardrobe, and expansive window wall.',
+      keyEquipment: ['King-Size Platform Bed', 'Dual Nightstands with Lamps', 'Built-in Wardrobe Closet', 'Reading Armchair'],
+      pos: { x: 4.80, y: 0.8, z: 4.00 },
+      color: 0x8b5cf6,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"></path><path d="M2 8h18a2 2 0 0 1 2 2v10"></path><path d="M2 17h20"></path><path d="M6 8v9"></path></svg>',
+      searchTags: ['master', 'bedroom', 'bed', 'sleep', 'suite', 'nightstand', 'wardrobe'],
+      status: 'Available'
+    },
+    {
+      id: 'apartment_modern_kitchen',
+      title: 'Modular Chef Kitchen',
+      category: 'room',
+      badge: 'KITCHEN',
+      roomName: 'North Culinary Studio',
+      boothId: 'APT-KIT-01',
+      capacity: '2-3 Persons',
+      desc: 'Full-service modern kitchen featuring quartz countertops, gas range, deep basin sink, and double-door refrigerator.',
+      keyEquipment: ['Quartz Preparation Counter', 'Induction & Gas Hob Range', 'Deep Basin Undermount Sink', 'Double-Door Refrigerator'],
+      pos: { x: 1.20, y: 0.8, z: -5.00 },
+      color: 0x10b981,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+      searchTags: ['kitchen', 'cooking', 'chef', 'counter', 'stove', 'sink', 'fridge'],
+      status: 'Available'
+    },
+    {
+      id: 'apartment_study_alcove',
+      title: 'Workstation & Study Alcove',
+      category: 'booth',
+      badge: 'STUDY',
+      roomName: 'South-West Study',
+      boothId: 'APT-WRK-01',
+      capacity: '1 Person',
+      desc: 'Quiet focus workstation alcove with ergonomic task chair, solid timber desk, and reference bookshelf.',
+      keyEquipment: ['Solid Timber Work Desk', 'Ergonomic Mesh Chair', 'Task Lamp with Wireless Charger', 'Reference Bookshelf'],
+      pos: { x: -5.00, y: 0.8, z: 4.50 },
+      color: 0x06b6d4,
+      iconSvg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>',
+      searchTags: ['study', 'desk', 'workstation', 'office', 'laptop', 'chair', 'focus'],
       status: 'Available'
     }
   ]

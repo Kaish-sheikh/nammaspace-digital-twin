@@ -281,9 +281,18 @@ function setMode(mode) {
     if (btnDollhouse) btnDollhouse.classList.add('active');
     if (btnWalk) btnWalk.classList.remove('active');
 
-    const isMyFloor = currentEnv === 'myfloor';
-    const targetCamPos = isMyFloor ? { x: 0.3, y: 9.5, z: 10.5 } : { x: 0, y: 7.2, z: 8.5 };
-    const lookTarget = isMyFloor ? new THREE.Vector3(0.0, 0.8, 0.0) : new THREE.Vector3(0, 0.8, 0);
+    let targetCamPos;
+    let lookTarget;
+    if (currentEnv === 'apartment') {
+      targetCamPos = { x: 0.0, y: 11.5, z: 11.0 };
+      lookTarget = new THREE.Vector3(0.0, 0.5, 0.0);
+    } else if (currentEnv === 'myfloor') {
+      targetCamPos = { x: 0.3, y: 9.5, z: 10.5 };
+      lookTarget = new THREE.Vector3(0.0, 0.8, 0.0);
+    } else {
+      targetCamPos = { x: 0, y: 7.2, z: 8.5 };
+      lookTarget = new THREE.Vector3(0, 0.8, 0);
+    }
 
     gsap.to(camera.position, {
       x: targetCamPos.x,
@@ -752,6 +761,7 @@ let currentEnv = 'myfloor';
 let currentSplatScale = 1.0;
 let streamInterval = null;
 let currentProgress = 15;
+let activeLoadGeneration = 0;
 
 const ENV_CONFIGS = {
   milano: {
@@ -823,8 +833,27 @@ const ENV_CONFIGS = {
     cameraPos: { x: -1.0, y: 1.60, z: 4.2 },
     cameraLook: { x: 0.0, y: 1.40, z: 0.0 },
     splatAlphaRemovalThreshold: 1
+  },
+  apartment: {
+    id: 'apartment',
+    name: 'Apartment Twin',
+    path: '/apartment.ksplat',
+    size: '2.98M Splats',
+    splatCount: '2,983,629 Splats',
+    fidelity: 'Photorealistic 3DGS (Floor-Leveled)',
+    rotation: { x: 0, y: 0, z: 0 },
+    position: { x: 0, y: 0, z: 0 },
+    scale: { x: 1.0, y: 1.0, z: 1.0 },
+    splatScale: 1.0,
+    eyeHeight: 1.60,
+    cameraPos: { x: 2.55, y: 1.60, z: -2.35 },
+    cameraLook: { x: -0.40, y: 1.40, z: -0.20 },
+    splatAlphaRemovalThreshold: 1
   }
 };
+
+ENV_CONFIGS['apartment.ksplat'] = ENV_CONFIGS.apartment;
+ENV_CONFIGS['/apartment.ksplat'] = ENV_CONFIGS.apartment;
 
 ENV_CONFIGS['nailshop'] = ENV_CONFIGS.milano;
 ENV_CONFIGS['milano_nail_shop'] = ENV_CONFIGS.milano;
@@ -958,6 +987,10 @@ const ENV_POIS = {
     }
   ],
   myfloor: NAMMASPACE_POIS.myfloor.map((p) => ({
+    ...p,
+    pos: new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z)
+  })),
+  apartment: (NAMMASPACE_POIS.apartment || []).map((p) => ({
     ...p,
     pos: new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z)
   })),
@@ -1290,14 +1323,24 @@ const loaderChipSplats = document.getElementById('loader-chip-splats');
 
 let loaderTimer = null;
 let loaderStartTime = 0;
+let loaderHideTimeouts = [];
 const MIN_LOADER_DURATION_MS = 1500; // Guaranteed minimum display for cinematic clarity
 
+function clearLoaderHideTimeouts() {
+  loaderHideTimeouts.forEach((id) => clearTimeout(id));
+  loaderHideTimeouts = [];
+}
+
 function showSceneLoader(envKey) {
-  const config = ENV_CONFIGS[envKey];
+  const config = Object.hasOwn(ENV_CONFIGS, envKey) ? ENV_CONFIGS[envKey] : null;
   if (!sceneLoader || !config) return;
 
   loaderStartTime = Date.now();
-  if (loaderTimer) clearInterval(loaderTimer);
+  if (loaderTimer) {
+    clearInterval(loaderTimer);
+    loaderTimer = null;
+  }
+  clearLoaderHideTimeouts();
 
   sceneLoader.classList.remove('fade-out');
   sceneLoader.style.display = 'flex';
@@ -1309,6 +1352,8 @@ function showSceneLoader(envKey) {
     else if (envKey === 'atrium') loaderTitle.textContent = 'STREAMING COMMERCIAL ATRIUM TWIN';
     else if (envKey === 'garden') loaderTitle.textContent = 'STREAMING SPATIAL COURTYARD TWIN';
     else if (envKey === 'myfloor') loaderTitle.textContent = 'STREAMING MY FLOOR DIGITAL TWIN';
+    else if (envKey === 'apartment') loaderTitle.textContent = 'STREAMING APARTMENT DIGITAL TWIN';
+    else loaderTitle.textContent = `STREAMING ${(config.name || envKey).toUpperCase()} TWIN`;
   }
   if (loaderSub) {
     if (envKey === 'milano' || envKey === 'nailshop') loaderSub.textContent = 'Decompressing 2,477,578 photorealistic Gaussians & allocating WebGL VRAM...';
@@ -1316,6 +1361,8 @@ function showSceneLoader(envKey) {
     else if (envKey === 'atrium') loaderSub.textContent = 'Decompressing 1,734,000+ commercial concourse Gaussians & spatial zones...';
     else if (envKey === 'garden') loaderSub.textContent = 'Decompressing 3,135,000+ outdoor Gaussian splats & volumetric foliage...';
     else if (envKey === 'myfloor') loaderSub.textContent = 'Decompressing 3,052,834 photorealistic floor Gaussians & spatial zones...';
+    else if (envKey === 'apartment') loaderSub.textContent = `Decompressing ${config.splatCount} photorealistic apartment Gaussians & spatial zones...`;
+    else loaderSub.textContent = `Decompressing ${config.splatCount} photorealistic Gaussians & spatial zones...`;
   }
   if (loaderBadge) {
     loaderBadge.textContent = `${config.size} BUFFER`;
@@ -1344,25 +1391,36 @@ function showSceneLoader(envKey) {
   }, 80);
 }
 
-function hideSceneLoader() {
+function hideSceneLoader(expectedGen) {
+  if (expectedGen !== undefined && expectedGen !== activeLoadGeneration) return;
   const elapsed = Date.now() - loaderStartTime;
   const remainingDelay = Math.max(0, MIN_LOADER_DURATION_MS - elapsed);
 
-  setTimeout(() => {
-    if (loaderTimer) clearInterval(loaderTimer);
+  clearLoaderHideTimeouts();
+  const t1 = setTimeout(() => {
+    if (expectedGen !== undefined && expectedGen !== activeLoadGeneration) return;
+    if (loaderTimer) {
+      clearInterval(loaderTimer);
+      loaderTimer = null;
+    }
     if (loaderProgressFill) loaderProgressFill.style.width = '100%';
     if (loaderPercentage) loaderPercentage.textContent = '100%';
     if (loaderStatusText) loaderStatusText.textContent = 'Spatial Twin Ready!';
 
-    setTimeout(() => {
+    const t2 = setTimeout(() => {
+      if (expectedGen !== undefined && expectedGen !== activeLoadGeneration) return;
       if (sceneLoader) {
         sceneLoader.classList.add('fade-out');
-        setTimeout(() => {
+        const t3 = setTimeout(() => {
+          if (expectedGen !== undefined && expectedGen !== activeLoadGeneration) return;
           sceneLoader.style.display = 'none';
         }, 400);
+        loaderHideTimeouts.push(t3);
       }
     }, 350);
+    loaderHideTimeouts.push(t2);
   }, remainingDelay);
+  loaderHideTimeouts.push(t1);
 }
 
 function applySplatScale(scale) {
@@ -1373,8 +1431,9 @@ function applySplatScale(scale) {
 }
 
 function loadEnvironment(envKey, isInitial = false) {
-  const config = ENV_CONFIGS[envKey];
+  const config = Object.hasOwn(ENV_CONFIGS, envKey) ? ENV_CONFIGS[envKey] : null;
   if (!config) return;
+  const loadGen = ++activeLoadGeneration;
   const canonicalEnv = config.id || (
     (typeof envKey === 'string' && (envKey.toLowerCase().includes('milano') || envKey.toLowerCase().includes('nail')))
       ? 'milano'
@@ -1383,6 +1442,26 @@ function loadEnvironment(envKey, isInitial = false) {
   if (typeof clearNavigation === 'function') {
     clearNavigation();
   }
+  if (!isInitial) {
+    if (typeof stopCinematicTour === 'function' && isTourActive) {
+      stopCinematicTour();
+    }
+    gsap.killTweensOf(camera.position);
+    isCameraTransitioning = false;
+    smoothVelocity.set(0, 0);
+    currentUnlockedDoorwayId = null;
+    if (typeof blueprintModal !== 'undefined' && blueprintModal && blueprintModal.isOpen) {
+      blueprintModal.close();
+    }
+    if (currentMode !== 'walk') {
+      orbitControls.enabled = false;
+      currentMode = 'walk';
+      if (modeLabel) modeLabel.textContent = 'WALK (1ST PERSON)';
+      if (btnWalk) btnWalk.classList.add('active');
+      if (btnDollhouse) btnDollhouse.classList.remove('active');
+    }
+  }
+  savedWalkPos.set(config.cameraPos.x, getEnvEyeHeight(canonicalEnv), config.cameraPos.z);
   currentEnv = canonicalEnv;
   if (typeof blueprintModal !== 'undefined' && blueprintModal) {
     blueprintModal.currentEnv = canonicalEnv;
@@ -1396,11 +1475,18 @@ function loadEnvironment(envKey, isInitial = false) {
     showSceneLoader(canonicalEnv);
   }
 
-  // Remove previous splat viewer if present
+  // Remove previous splat viewer if present (safely swallow async disposal rejections from aborted loads)
   if (splatViewer) {
-    scene.remove(splatViewer);
-    if (splatViewer.dispose) splatViewer.dispose();
+    const prevViewer = splatViewer;
     splatViewer = null;
+    scene.remove(prevViewer);
+    if (prevViewer.dispose) {
+      try {
+        Promise.resolve(prevViewer.dispose()).catch(() => {});
+      } catch (_) {
+        // Ignore synchronous disposal errors on superseded viewers
+      }
+    }
   }
 
   // Reactivate hologram while loading new environment
@@ -1409,17 +1495,18 @@ function loadEnvironment(envKey, isInitial = false) {
   }
 
   // Create fresh DropInViewer with maximum GPU fidelity & antialiasing
-  splatViewer = new GaussianSplats3D.DropInViewer({
+  const targetViewer = new GaussianSplats3D.DropInViewer({
     gpuAcceleratedSort: false,
     sharedMemoryForWorkers: false,
     antialiased: true,
     halfPrecisionCovariancesOnGPU: false,
     kernel2DSize: 0.25
   });
+  splatViewer = targetViewer;
 
-  splatViewer.rotation.set(config.rotation.x, config.rotation.y, config.rotation.z);
-  splatViewer.position.set(config.position.x, config.position.y, config.position.z);
-  splatViewer.scale.set(config.scale.x, config.scale.y, config.scale.z);
+  targetViewer.rotation.set(config.rotation.x, config.rotation.y, config.rotation.z);
+  targetViewer.position.set(config.position.x, config.position.y, config.position.z);
+  targetViewer.scale.set(config.scale.x, config.scale.y, config.scale.z);
 
   // Reset stream progress UI
   const heroFill = document.getElementById('hero-stream-fill');
@@ -1443,10 +1530,21 @@ function loadEnvironment(envKey, isInitial = false) {
     if (btnEnterArrow) btnEnterArrow.textContent = '···';
   }
 
+  const clearActiveStreamInterval = () => {
+    if (streamInterval) {
+      clearInterval(streamInterval);
+      streamInterval = null;
+    }
+  };
+
   // Smooth simulated progress increment to guarantee responsive visual feedback
-  if (streamInterval) clearInterval(streamInterval);
+  clearActiveStreamInterval();
   currentProgress = 15;
   streamInterval = setInterval(() => {
+    if (loadGen !== activeLoadGeneration) {
+      clearActiveStreamInterval();
+      return;
+    }
     if (currentProgress < 90) {
       currentProgress += (90 - currentProgress) * 0.12 + 0.8;
       const p = Math.min(90, Math.round(currentProgress));
@@ -1458,67 +1556,101 @@ function loadEnvironment(envKey, isInitial = false) {
     }
   }, 250);
 
+  // Wrap GaussianSplats3D's AbortablePromise via its underlying native `.promise` so
+  // AbortablePromise.prototype.catch() is never invoked (which otherwise leaves a dangling
+  // internal rejected promise when Viewer.dispose() aborts an in-flight download).
   const sceneLoad = (scenePath) => {
-    return splatViewer.addSplatScene(scenePath, {
-      splatAlphaRemovalThreshold: config.splatAlphaRemovalThreshold !== undefined ? config.splatAlphaRemovalThreshold : 15,
-      showLoadingUI: false,
-      onProgress: (percent, percentText) => {
-        if (typeof percent === 'number' && !isNaN(percent) && percent > currentProgress) {
-          currentProgress = percent;
-          const p = Math.min(95, Math.round(percent));
-          if (heroFill) heroFill.style.width = `${p}%`;
-          if (heroPct) heroPct.textContent = `${p}%`;
-          if (btnEnter && !hasEnteredTwin && btnEnter.disabled && btnEnterText) {
-            btnEnterText.textContent = `STREAMING DIGITAL TWIN (${p}%)...`;
+    if (loadGen !== activeLoadGeneration || splatViewer !== targetViewer) {
+      return Promise.resolve({ stale: true });
+    }
+    let abortable;
+    try {
+      abortable = targetViewer.addSplatScene(scenePath, {
+        splatAlphaRemovalThreshold: config.splatAlphaRemovalThreshold !== undefined ? config.splatAlphaRemovalThreshold : 15,
+        showLoadingUI: false,
+        onProgress: (percent, percentText) => {
+          if (loadGen !== activeLoadGeneration || splatViewer !== targetViewer) return;
+          if (typeof percent === 'number' && !isNaN(percent) && percent > currentProgress) {
+            currentProgress = percent;
+            const p = Math.min(95, Math.round(percent));
+            if (heroFill) heroFill.style.width = `${p}%`;
+            if (heroPct) heroPct.textContent = `${p}%`;
+            if (btnEnter && !hasEnteredTwin && btnEnter.disabled && btnEnterText) {
+              btnEnterText.textContent = `STREAMING DIGITAL TWIN (${p}%)...`;
+            }
           }
         }
-      }
+      });
+    } catch (syncErr) {
+      return Promise.reject(syncErr);
+    }
+    const nativePromise = (abortable && abortable.promise instanceof Promise)
+      ? abortable.promise
+      : Promise.resolve(abortable);
+    return new Promise((resolve, reject) => {
+      nativePromise.then(
+        (val) => resolve(val),
+        (err) => reject(err)
+      );
     });
   };
 
-  sceneLoad(config.path).catch((err) => {
-    if (config.fallbackPath) {
-      console.warn(`Initial scene load failed for ${config.path}, falling back to ${config.fallbackPath}:`, err);
-      return sceneLoad(config.fallbackPath);
-    }
-    throw err;
-  }).then(() => {
-    if (streamInterval) {
-      clearInterval(streamInterval);
-      streamInterval = null;
-    }
-    applySplatScale(config.splatScale);
-    updateDensityButtons(config.splatScale);
-    if (!isInitial) hideSceneLoader();
-    if (hologramGroup) hologramGroup.visible = false;
-    if (heroFill) heroFill.style.width = '100%';
-    if (heroPct) heroPct.textContent = '100%';
-    if (heroStatus) {
-      heroStatus.innerHTML = '<span class="status-dot" style="background:#10b981;box-shadow:0 0 10px #10b981;"></span> SPATIAL TWIN READY • 60 FPS';
-      heroStatus.classList.add('ready');
-    }
+  (async () => {
+    try {
+      try {
+        const res = await sceneLoad(config.path);
+        if (res && res.stale) return;
+      } catch (err) {
+        if (loadGen !== activeLoadGeneration || splatViewer !== targetViewer) {
+          return;
+        }
+        if (config.fallbackPath) {
+          console.warn(`Initial scene load failed for ${config.path}, falling back to ${config.fallbackPath}:`, err);
+          const fallbackRes = await sceneLoad(config.fallbackPath);
+          if (fallbackRes && fallbackRes.stale) return;
+        } else {
+          throw err;
+        }
+      }
 
-    // Unlock Enter Button: Model is ready for exploration!
-    if (btnEnter && !hasEnteredTwin) {
-      btnEnter.disabled = false;
-      if (btnEnterText) btnEnterText.textContent = 'ENTER DIGITAL TWIN';
-      if (btnEnterArrow) btnEnterArrow.textContent = '→';
-    }
-  }).catch((err) => {
-    if (streamInterval) {
-      clearInterval(streamInterval);
-      streamInterval = null;
-    }
-    console.error('Error loading splat scene:', err);
-    if (!isInitial) hideSceneLoader();
-    if (btnEnter && !hasEnteredTwin) {
-      btnEnter.disabled = false;
-      if (btnEnterText) btnEnterText.textContent = 'ENTER DIGITAL TWIN';
-      if (btnEnterArrow) btnEnterArrow.textContent = '→';
-    }
-  });
+      if (loadGen !== activeLoadGeneration || splatViewer !== targetViewer) {
+        return;
+      }
 
-  scene.add(splatViewer);
+      clearActiveStreamInterval();
+      applySplatScale(config.splatScale);
+      updateDensityButtons(config.splatScale);
+      if (!isInitial) hideSceneLoader(loadGen);
+      if (hologramGroup) hologramGroup.visible = false;
+      if (heroFill) heroFill.style.width = '100%';
+      if (heroPct) heroPct.textContent = '100%';
+      if (heroStatus) {
+        heroStatus.innerHTML = '<span class="status-dot" style="background:#10b981;box-shadow:0 0 10px #10b981;"></span> SPATIAL TWIN READY • 60 FPS';
+        heroStatus.classList.add('ready');
+      }
+
+      // Unlock Enter Button: Model is ready for exploration!
+      if (btnEnter && !hasEnteredTwin) {
+        btnEnter.disabled = false;
+        if (btnEnterText) btnEnterText.textContent = 'ENTER DIGITAL TWIN';
+        if (btnEnterArrow) btnEnterArrow.textContent = '→';
+      }
+    } catch (err) {
+      if (loadGen !== activeLoadGeneration || splatViewer !== targetViewer) {
+        return;
+      }
+      clearActiveStreamInterval();
+      console.error('Error loading splat scene:', err);
+      if (!isInitial) hideSceneLoader(loadGen);
+      if (btnEnter && !hasEnteredTwin) {
+        btnEnter.disabled = false;
+        if (btnEnterText) btnEnterText.textContent = 'ENTER DIGITAL TWIN';
+        if (btnEnterArrow) btnEnterArrow.textContent = '→';
+      }
+    }
+  })();
+
+  scene.add(targetViewer);
 
   // Update UI Telemetry
   const statusFidelity = document.getElementById('status-fidelity');
@@ -1526,11 +1658,11 @@ function loadEnvironment(envKey, isInitial = false) {
     statusFidelity.textContent = `${config.size} • ${config.fidelity}`;
   }
 
-  // Update Environment Button States
-  const btnMilano = document.getElementById('btn-env-milano');
-  const btnMyFloor = document.getElementById('btn-env-myfloor');
-  if (btnMilano) btnMilano.classList.toggle('active', canonicalEnv === 'milano');
-  if (btnMyFloor) btnMyFloor.classList.toggle('active', canonicalEnv === 'myfloor');
+  // Update Environment Button States dynamically
+  document.querySelectorAll('.env-btn').forEach((btn) => {
+    const btnEnv = btn.dataset.env || btn.id.replace(/^btn-env-/, '');
+    btn.classList.toggle('active', btnEnv === canonicalEnv);
+  });
 
   // Reposition camera & level horizon
   camera.position.set(config.cameraPos.x, config.cameraPos.y, config.cameraPos.z);
@@ -1567,30 +1699,23 @@ function loadEnvironment(envKey, isInitial = false) {
 }
 
 
-// Environment Switcher Buttons
-const btnEnvMilano = document.getElementById('btn-env-milano');
-const btnEnvMyFloor = document.getElementById('btn-env-myfloor');
-
-if (btnEnvMilano) {
-  btnEnvMilano.addEventListener('click', (e) => {
+// Environment Switcher Buttons (dynamic binding across all .env-btn controls)
+document.querySelectorAll('.env-btn').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (currentEnv !== 'milano') loadEnvironment('milano');
+    const targetEnv = btn.dataset.env || btn.id.replace(/^btn-env-/, '');
+    if (targetEnv && Object.hasOwn(ENV_CONFIGS, targetEnv) && currentEnv !== targetEnv) {
+      loadEnvironment(targetEnv);
+    }
   });
-}
-
-if (btnEnvMyFloor) {
-  btnEnvMyFloor.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (currentEnv !== 'myfloor') loadEnvironment('myfloor');
-  });
-}
+});
 
 // Initial Environment Load (Starts with My Floor twin by default, supports URL query param override)
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 const envParam = urlParams ? (urlParams.get('env') || urlParams.get('scene') || urlParams.get('model')) : null;
 let initialEnv = 'myfloor';
 if (envParam) {
-  if (ENV_CONFIGS[envParam]) {
+  if (Object.hasOwn(ENV_CONFIGS, envParam)) {
     initialEnv = envParam;
   }
 }
@@ -1961,7 +2086,8 @@ function updateNavigationPath() {
     : new THREE.Vector3(activeTargetPoi.pos.x, 0.04, activeTargetPoi.pos.z);
   const obstacles = ENV_OBSTACLES[currentEnv] || [];
 
-  currentNavSmoothPoints = findAStarPath(start, target, obstacles, (ROOM_SIZE / 2) - 0.5, 0.25);
+  const roomBound = ENVIRONMENT_WALKABLE_BOUNDS[currentEnv] || ((ROOM_SIZE / 2) - 0.5);
+  currentNavSmoothPoints = findAStarPath(start, target, obstacles, roomBound, 0.25);
 
   if (currentNavSmoothPoints.length < 2) return;
 
@@ -2528,6 +2654,13 @@ const TOUR_PATHS = {
     new THREE.Vector3(-1.35, 1.6, 1.80),
     new THREE.Vector3(1.52, 1.6, 3.16),
     new THREE.Vector3(-0.69, 1.6, 4.08)
+  ],
+  apartment: [
+    new THREE.Vector3(-0.12, 1.6, 1.88),
+    new THREE.Vector3(0.35, 1.6, 0.20),
+    new THREE.Vector3(2.55, 1.6, -2.35),
+    new THREE.Vector3(2.25, 1.6, -0.40),
+    new THREE.Vector3(-0.12, 1.6, 1.88)
   ],
   milano: [
     new THREE.Vector3(-0.5, 1.6, 0.2),

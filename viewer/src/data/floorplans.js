@@ -306,6 +306,108 @@ export const FLOOR_PLANS = {
       makeRotatedFurniture({ id: 'myfloor_washbasin_sink', name: 'Sink & RO', uMin: -2.95, uMax: -1.95, vMin: -6.70, vMax: -4.85, color: '#06b6d4' }),
       makeRotatedFurniture({ id: 'myfloor_washbasin_stool', name: 'Water Jug', uMin: -2.90, uMax: -2.00, vMin: -4.85, vMax: -3.50, color: '#06b6d4' })
     ]
+  },
+
+  apartment: {
+    id: 'apartment',
+    name: 'Apartment',
+    title: 'Architectural Blueprint — Apartment (Floor-Leveled)',
+    bounds: { minX: -6.8, maxX: 6.8, minZ: -6.2, maxZ: 6.2 },
+    origin: { x: 0, z: 0 },
+    zones: [
+      {
+        id: 'zone_apartment_foyer',
+        name: 'Entrance Foyer',
+        badge: 'FOYER',
+        color: '#ec4899',
+        fillColor: 'rgba(236, 72, 153, 0.14)',
+        strokeColor: 'rgba(236, 72, 153, 0.55)',
+        bounds: { minX: 1.0, maxX: 3.6, minZ: -3.2, maxZ: 0.5 },
+        labelX: 2.3, labelZ: -1.3,
+        desc: 'Entryway foyer with key console and arrival hall.'
+      },
+      {
+        id: 'zone_apartment_dining',
+        name: 'Dining Concourse',
+        badge: 'DINING',
+        color: '#f59e0b',
+        fillColor: 'rgba(245, 158, 11, 0.14)',
+        strokeColor: 'rgba(245, 158, 11, 0.55)',
+        bounds: { minX: -2.4, maxX: 1.0, minZ: -3.2, maxZ: 0.5 },
+        labelX: -0.7, labelZ: -1.3,
+        desc: '6-person dining table and central family concourse.'
+      },
+      {
+        id: 'zone_apartment_kitchen',
+        name: 'Modular Chef Kitchen',
+        badge: 'KITCHEN',
+        color: '#10b981',
+        fillColor: 'rgba(16, 185, 129, 0.15)',
+        strokeColor: 'rgba(16, 185, 129, 0.55)',
+        bounds: { minX: -0.4, maxX: 3.0, minZ: -5.8, maxZ: -3.2 },
+        labelX: 1.3, labelZ: -4.5,
+        desc: 'Quartz counters, induction hob, sink, and double-door fridge.'
+      },
+      {
+        id: 'zone_apartment_living',
+        name: 'Living Lounge',
+        badge: 'LIVING',
+        color: '#38bdf8',
+        fillColor: 'rgba(56, 189, 248, 0.14)',
+        strokeColor: 'rgba(56, 189, 248, 0.55)',
+        bounds: { minX: -4.0, maxX: 2.6, minZ: 0.5, maxZ: 5.8 },
+        labelX: -0.7, labelZ: 3.2,
+        desc: 'Spacious central living area with sectional sofa and media wall.'
+      },
+      {
+        id: 'zone_apartment_bedroom',
+        name: 'Master Bedroom Suite',
+        badge: 'BEDROOM',
+        color: '#8b5cf6',
+        fillColor: 'rgba(139, 92, 246, 0.14)',
+        strokeColor: 'rgba(139, 92, 246, 0.55)',
+        bounds: { minX: 2.6, maxX: 6.4, minZ: 0.5, maxZ: 5.8 },
+        labelX: 4.5, labelZ: 3.2,
+        desc: 'King-size platform bed, wardrobe, and east window.'
+      },
+      {
+        id: 'zone_apartment_study',
+        name: 'Study & Focus Alcove',
+        badge: 'STUDY',
+        color: '#06b6d4',
+        fillColor: 'rgba(6, 182, 212, 0.14)',
+        strokeColor: 'rgba(6, 182, 212, 0.55)',
+        bounds: { minX: -6.4, maxX: -4.0, minZ: 1.5, maxZ: 5.8 },
+        labelX: -5.2, labelZ: 3.6,
+        desc: 'Quiet workstation desk and reference library.'
+      }
+    ],
+    walls: [
+      // Outer Perimeter Walls
+      { x1: -6.5, z1: -5.9, x2: 6.5, z2: -5.9, thickness: 0.18, type: 'outer' },
+      { x1: 6.5, z1: -5.9, x2: 6.5, z2: 5.9, thickness: 0.18, type: 'outer' },
+      { x1: 6.5, z1: 5.9, x2: -6.5, z2: 5.9, thickness: 0.18, type: 'outer' },
+      { x1: -6.5, z1: 5.9, x2: -6.5, z2: -5.9, thickness: 0.18, type: 'outer' },
+
+      // Partition Walls
+      { x1: 2.7, z1: 1.0, x2: 2.7, z2: 5.9, thickness: 0.14, type: 'inner' },
+      { x1: -4.1, z1: 2.0, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' },
+      { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }
+    ],
+    openings: [
+      { id: 'apt_door_main', name: 'Main Foyer Entryway', x1: 2.8, z1: -2.8, x2: 2.8, z2: -1.8, thickness: 0.10, type: 'entrance' },
+      { id: 'apt_door_bedroom', name: 'Bedroom Access Passage', x1: 2.7, z1: 0.5, x2: 2.7, z2: 1.4, thickness: 0.10, type: 'doorway' },
+      { id: 'apt_window_living', name: 'South Living Window Wall', x1: -2.5, z1: 5.9, x2: 1.5, z2: 5.9, thickness: 0.10, type: 'window' }
+    ],
+    furniture: [
+      { id: 'apt_f_couch', name: 'Sectional Sofa', minX: -1.8, maxX: 0.8, minZ: 3.2, maxZ: 5.0, color: '#38bdf8' },
+      { id: 'apt_f_tv', name: 'Media Credenza', minX: -3.3, maxX: -2.3, minZ: 4.2, maxZ: 5.4, color: '#f59e0b' },
+      { id: 'apt_f_dining', name: 'Dining Set', minX: -1.3, maxX: 0.3, minZ: -2.6, maxZ: -0.8, color: '#f59e0b' },
+      { id: 'apt_f_bed', name: 'King Bed', minX: 3.8, maxX: 6.0, minZ: 3.0, maxZ: 5.2, color: '#8b5cf6' },
+      { id: 'apt_f_counter', name: 'Kitchen Counter', minX: 0.4, maxX: 2.2, minZ: -5.6, maxZ: -4.4, color: '#10b981' },
+      { id: 'apt_f_fridge', name: 'Fridge', minX: 0.7, maxX: 1.9, minZ: -4.3, maxZ: -3.6, color: '#3b82f6' },
+      { id: 'apt_f_desk', name: 'Study Desk', minX: -5.5, maxX: -4.4, minZ: 3.6, maxZ: 4.9, color: '#06b6d4' }
+    ]
   }
 };
 

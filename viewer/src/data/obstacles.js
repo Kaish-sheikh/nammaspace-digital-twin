@@ -102,6 +102,15 @@ export const ROOM_BOUNDARIES = Object.freeze({
     doorways: [
       { id: 'milano_door_main', name: 'Main Entrance Doorway', minX: -3.7, maxX: -2.7, minZ: 0.2, maxZ: 1.2, open: true }
     ]
+  }),
+  apartment: Object.freeze({
+    id: 'apartment_shell',
+    name: 'Apartment Perimeter',
+    minX: -6.8,
+    maxX: 6.8,
+    minZ: -6.2,
+    maxZ: 6.2,
+    doorways: []
   })
 });
 
@@ -631,6 +640,97 @@ export const ENV_OBSTACLES = Object.freeze({
       minX: 1.8, maxX: 3.2, minZ: -0.5, maxZ: 0.1,
       type: 'furniture', desc: 'Pedicure spa massage chairs'
     }
+  ],
+  apartment: [
+    // Outer Perimeter Boundary Walls
+    {
+      id: 'apt_wall_n',
+      name: 'North Boundary Wall',
+      minX: -6.6, maxX: 6.6, minZ: -6.1, maxZ: -5.8,
+      type: 'wall', desc: 'North exterior perimeter wall'
+    },
+    {
+      id: 'apt_wall_s',
+      name: 'South Boundary Wall',
+      minX: -6.6, maxX: 6.6, minZ: 5.8, maxZ: 6.1,
+      type: 'wall', desc: 'South exterior perimeter wall'
+    },
+    {
+      id: 'apt_wall_w',
+      name: 'West Boundary Wall',
+      minX: -6.6, maxX: -6.3, minZ: -6.0, maxZ: 6.0,
+      type: 'wall', desc: 'West exterior perimeter wall'
+    },
+    {
+      id: 'apt_wall_e',
+      name: 'East Boundary Wall',
+      minX: 6.3, maxX: 6.6, minZ: -6.0, maxZ: 6.0,
+      type: 'wall', desc: 'East exterior perimeter wall'
+    },
+
+    // Interior Structural & Partition Walls
+    {
+      id: 'apt_part_bed',
+      name: 'Master Bedroom Partition Wall',
+      minX: 2.6, maxX: 2.9, minZ: 1.0, maxZ: 5.8,
+      type: 'wall', desc: 'Master bedroom partition wall'
+    },
+    {
+      id: 'apt_part_study',
+      name: 'Study Alcove Partition Wall',
+      minX: -4.3, maxX: -4.0, minZ: 2.0, maxZ: 5.8,
+      type: 'wall', desc: 'Study alcove partition wall'
+    },
+    {
+      id: 'apt_part_kit',
+      name: 'Kitchen Partition Counter Wall',
+      minX: -0.2, maxX: 0.1, minZ: -5.8, maxZ: -3.5,
+      type: 'wall', desc: 'Kitchen partition counter wall'
+    },
+
+    // Physical Furniture & Fixtures
+    {
+      id: 'apt_couch',
+      name: 'Living Sectional Sofa',
+      minX: -1.8, maxX: 0.8, minZ: 3.2, maxZ: 5.0,
+      type: 'furniture', desc: 'Contemporary sectional sofa ensemble'
+    },
+    {
+      id: 'apt_tv_unit',
+      name: 'Media Console Credenza',
+      minX: -3.3, maxX: -2.3, minZ: 4.2, maxZ: 5.4,
+      type: 'furniture', desc: 'Living room media credenza'
+    },
+    {
+      id: 'apt_dining_set',
+      name: 'Dining Table & Chairs',
+      minX: -1.3, maxX: 0.3, minZ: -2.6, maxZ: -0.8,
+      type: 'furniture', desc: 'Hardwood 6-seater dining table set'
+    },
+    {
+      id: 'apt_master_bed',
+      name: 'King Platform Bed',
+      minX: 3.8, maxX: 6.0, minZ: 3.0, maxZ: 5.2,
+      type: 'furniture', desc: 'King platform bed in master bedroom suite'
+    },
+    {
+      id: 'apt_kitchen_counter',
+      name: 'Quartz Kitchen Counter & Sink',
+      minX: 0.4, maxX: 2.2, minZ: -5.6, maxZ: -4.4,
+      type: 'counter', desc: 'Kitchen quartz preparation counter and sink'
+    },
+    {
+      id: 'apt_kitchen_fridge',
+      name: 'Double-Door Refrigerator',
+      minX: 0.7, maxX: 1.9, minZ: -4.3, maxZ: -3.6,
+      type: 'furniture', desc: 'Double-door refrigerator appliance'
+    },
+    {
+      id: 'apt_study_desk',
+      name: 'Study Desk & Bookshelf',
+      minX: -5.5, maxX: -4.4, minZ: 3.6, maxZ: 4.9,
+      type: 'furniture', desc: 'Workstation desk and reference bookshelf'
+    }
   ]
 });
 
@@ -643,7 +743,8 @@ export const INTERIOR_OBJECTS = Object.freeze({
   atrium: Object.freeze(ENV_OBSTACLES.atrium.filter(o => o.type !== 'wall')),
   garden: Object.freeze(ENV_OBSTACLES.garden.filter(o => o.type !== 'wall')),
   myfloor: Object.freeze((ENV_OBSTACLES.myfloor || []).filter(o => o.type !== 'wall')),
-  milano: Object.freeze((ENV_OBSTACLES.milano || []).filter(o => o.type !== 'wall'))
+  milano: Object.freeze((ENV_OBSTACLES.milano || []).filter(o => o.type !== 'wall')),
+  apartment: Object.freeze((ENV_OBSTACLES.apartment || []).filter(o => o.type !== 'wall'))
 });
 
 /**
@@ -696,7 +797,15 @@ export const POI_APPROACH_POINTS = Object.freeze({
   milano_pedicure_east: Object.freeze({ x: 2.20, z: 0.45 }),
   milano_nail_art_station: Object.freeze({ x: 0.00, z: 0.35 }),
   milano_supply_display: Object.freeze({ x: 2.50, z: 0.80 }),
-  milano_lounge: Object.freeze({ x: -0.50, z: -0.80 })
+  milano_lounge: Object.freeze({ x: -0.50, z: -0.80 }),
+
+  // --- Apartment Showcase (6 POIs) ---
+  apartment_entry_foyer: Object.freeze({ x: 2.20, z: -1.20 }),
+  apartment_living_lounge: Object.freeze({ x: -0.15, z: 2.50 }),
+  apartment_dining_island: Object.freeze({ x: 0.80, z: -1.50 }),
+  apartment_master_bedroom: Object.freeze({ x: 3.20, z: 3.50 }),
+  apartment_modern_kitchen: Object.freeze({ x: 1.20, z: -2.80 }),
+  apartment_study_alcove: Object.freeze({ x: -3.20, z: 2.50 })
 });
 
 /**
@@ -707,7 +816,8 @@ export const ENVIRONMENT_WALKABLE_BOUNDS = Object.freeze({
   atrium: Object.freeze({ minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 }),
   garden: Object.freeze({ minX: -5.2, maxX: 5.2, minZ: -5.2, maxZ: 5.2 }),
   myfloor: Object.freeze({ minX: -5.5, maxX: 6.5, minZ: -7.5, maxZ: 7.5 }),
-  milano: Object.freeze({ minX: -3.6, maxX: 3.2, minZ: -1.8, maxZ: 1.4 })
+  milano: Object.freeze({ minX: -3.6, maxX: 3.2, minZ: -1.8, maxZ: 1.4 }),
+  apartment: Object.freeze({ minX: -6.8, maxX: 6.8, minZ: -6.2, maxZ: 6.2 })
 });
 
 /**
