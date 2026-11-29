@@ -393,7 +393,7 @@ export const FLOOR_PLANS = {
       { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Purple vertical line & bedroom partition (doorway at 0.5 to 1.5)
       { x1: -3.5, z1: 0.5, x2: -0.5, z2: 0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal line (left of opening)
       { x1: 0.5, z1: 0.5, x2: 1.2, z2: 0.5, thickness: 0.14, type: 'inner' },  // Purple horizontal line (right of opening)
-      { x1: 1.2, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Purple horizontal line above master bedroom
+      { x1: 3.2, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Master bedroom north wall (entrance hallway at X=1.2 to 3.2 is fully open!)
       { x1: 3.2, z1: -5.8, x2: 3.2, z2: -0.5, thickness: 0.14, type: 'inner' }, // Corridor wall (yellow line segment removed)
       { x1: 3.2, z1: -0.5, x2: 6.5, z2: -0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal divider right of foyer
       { x1: -2.4, z1: -3.2, x2: -0.5, z2: -3.2, thickness: 0.14, type: 'inner' }, // Dining north wall

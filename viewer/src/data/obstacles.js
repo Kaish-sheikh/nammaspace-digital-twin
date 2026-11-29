@@ -690,8 +690,8 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_part_bed_n',
       name: 'Master Bedroom North Wall',
-      minX: 1.2, maxX: 6.4, minZ: 0.35, maxZ: 0.65,
-      type: 'wall', desc: 'Master bedroom north boundary wall (purple horizontal line)'
+      minX: 3.2, maxX: 6.4, minZ: 0.35, maxZ: 0.65,
+      type: 'wall', desc: 'Master bedroom north boundary wall (corridor at x=1.2 to 3.2 is open for entry)'
     },
     {
       id: 'apt_part_foyer_corridor',
