@@ -678,8 +678,14 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_part_foyer_e',
       name: 'Foyer East Divider Wall',
-      minX: 2.5, maxX: 6.3, minZ: 0.35, maxZ: 0.65,
+      minX: 1.2, maxX: 6.3, minZ: 0.35, maxZ: 0.65,
       type: 'wall', desc: 'Horizontal partition wall to the right of entrance foyer'
+    },
+    {
+      id: 'apt_part_foyer_corridor',
+      name: 'East Foyer & Kitchen Corridor Wall',
+      minX: 2.55, maxX: 2.85, minZ: -5.8, maxZ: 0.5,
+      type: 'wall', desc: 'Vertical wall running along east side of foyer and kitchen'
     },
     {
       id: 'apt_part_dining_w',
@@ -694,22 +700,16 @@ export const ENV_OBSTACLES = Object.freeze({
       type: 'wall', desc: 'Horizontal partition between dining and north kitchen'
     },
     {
-      id: 'apt_part_study_n',
-      name: 'Study North Boundary Wall',
-      minX: -6.4, maxX: -4.0, minZ: 0.35, maxZ: 0.65,
-      type: 'wall', desc: 'Horizontal wall enclosing study alcove from north'
+      id: 'apt_part_nw_h',
+      name: 'North-West Corridor Boundary Wall',
+      minX: -6.4, maxX: -2.4, minZ: -1.35, maxZ: -1.05,
+      type: 'wall', desc: 'Horizontal boundary wall above study and west corridor'
     },
     {
       id: 'apt_part_study_w',
       name: 'Study Alcove Partition Wall',
-      minX: -4.25, maxX: -3.95, minZ: 2.0, maxZ: 5.8,
+      minX: -4.25, maxX: -3.95, minZ: -1.2, maxZ: 5.8,
       type: 'wall', desc: 'Vertical partition dividing study alcove from living room'
-    },
-    {
-      id: 'apt_part_living_div',
-      name: 'Living Alcove Divider',
-      minX: -4.0, maxX: -2.0, minZ: 1.85, maxZ: 2.15,
-      type: 'wall', desc: 'Horizontal interior divider wall in living lounge'
     },
     {
       id: 'apt_part_kit',
@@ -830,12 +830,12 @@ export const POI_APPROACH_POINTS = Object.freeze({
   milano_lounge: Object.freeze({ x: -0.50, z: -0.80 }),
 
   // --- Apartment Showcase (6 POIs) ---
-  apartment_entry_foyer: Object.freeze({ x: 2.00, z: -1.20 }),
+  apartment_entry_foyer: Object.freeze({ x: 1.80, z: -1.40 }),
   apartment_living_lounge: Object.freeze({ x: -0.50, z: 2.50 }),
   apartment_dining_island: Object.freeze({ x: 0.70, z: -1.40 }),
-  apartment_master_bedroom: Object.freeze({ x: 2.00, z: 1.00 }),
+  apartment_master_bedroom: Object.freeze({ x: 2.20, z: 1.20 }),
   apartment_modern_kitchen: Object.freeze({ x: 0.20, z: -3.00 }),
-  apartment_study_alcove: Object.freeze({ x: -3.00, z: 3.00 })
+  apartment_study_alcove: Object.freeze({ x: -4.80, z: 2.50 })
 });
 
 /**

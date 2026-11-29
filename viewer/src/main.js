@@ -757,7 +757,7 @@ hologramGroup.add(scanPlane);
 scene.add(hologramGroup);
 
 let splatViewer = null;
-let currentEnv = 'myfloor';
+let currentEnv = 'apartment';
 let currentSplatScale = 1.0;
 let streamInterval = null;
 let currentProgress = 15;
@@ -846,7 +846,7 @@ const ENV_CONFIGS = {
     scale: { x: 1.0, y: 1.0, z: 1.0 },
     splatScale: 1.0,
     eyeHeight: 1.60,
-    cameraPos: { x: 2.55, y: 1.60, z: -2.35 },
+    cameraPos: { x: 1.80, y: 1.60, z: -1.80 },
     cameraLook: { x: -0.40, y: 1.40, z: -0.20 },
     splatAlphaRemovalThreshold: 1
   }
@@ -1710,10 +1710,10 @@ document.querySelectorAll('.env-btn').forEach((btn) => {
   });
 });
 
-// Initial Environment Load (Starts with My Floor twin by default, supports URL query param override)
+// Initial Environment Load (Starts with Apartment twin by default, supports URL query param override)
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
 const envParam = urlParams ? (urlParams.get('env') || urlParams.get('scene') || urlParams.get('model')) : null;
-let initialEnv = 'myfloor';
+let initialEnv = 'apartment';
 if (envParam) {
   if (Object.hasOwn(ENV_CONFIGS, envParam)) {
     initialEnv = envParam;

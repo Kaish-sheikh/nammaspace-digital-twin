@@ -24,7 +24,7 @@ test('apartment configuration & geometry sanity', () => {
 
 test('apartment spawn and approach points are completely unblocked', () => {
   const obstacles = ENV_OBSTACLES.apartment;
-  const spawn = { x: 2.55, z: -2.35 };
+  const spawn = { x: 1.80, z: -1.80 };
   assert(!isBlocked(spawn.x, spawn.z, obstacles, 0.28), 'Apartment spawn point must not be inside obstacle');
 
   const pois = NAMMASPACE_POIS.apartment;
@@ -36,25 +36,28 @@ test('apartment spawn and approach points are completely unblocked', () => {
 });
 
 test('apartment floorplan zones identify key coordinates accurately', () => {
-  const foyerZone = getZoneAtPoint(2.3, -1.3, 'apartment');
+  const foyerZone = getZoneAtPoint(1.85, -1.3, 'apartment');
   assert(foyerZone && foyerZone.id === 'zone_apartment_foyer', `Expected foyer zone, got ${foyerZone?.id}`);
 
   const livingZone = getZoneAtPoint(-0.7, 3.2, 'apartment');
   assert(livingZone && livingZone.id === 'zone_apartment_living', `Expected living zone, got ${livingZone?.id}`);
 
-  const bedZone = getZoneAtPoint(4.5, 3.2, 'apartment');
+  const bedZone = getZoneAtPoint(3.8, 3.2, 'apartment');
   assert(bedZone && bedZone.id === 'zone_apartment_bedroom', `Expected bedroom zone, got ${bedZone?.id}`);
 
-  const kitZone = getZoneAtPoint(1.3, -4.5, 'apartment');
+  const kitZone = getZoneAtPoint(1.2, -4.5, 'apartment');
   assert(kitZone && kitZone.id === 'zone_apartment_kitchen', `Expected kitchen zone, got ${kitZone?.id}`);
+
+  const studyZone = getZoneAtPoint(-5.2, 2.5, 'apartment');
+  assert(studyZone && studyZone.id === 'zone_apartment_study', `Expected study zone, got ${studyZone?.id}`);
 });
 
 test('apartment A* pathfinding routes cleanly between rooms without clipping', () => {
   const obstacles = ENV_OBSTACLES.apartment;
   const bounds = ENVIRONMENT_WALKABLE_BOUNDS.apartment;
 
-  const start = new THREE.Vector3(2.55, 0.04, -2.35); // Foyer
-  const targetLiving = new THREE.Vector3(-0.15, 0.04, 2.50); // Living approach
+  const start = new THREE.Vector3(1.80, 0.04, -1.80); // Foyer
+  const targetLiving = new THREE.Vector3(-0.50, 0.04, 2.50); // Living approach
   const path = findAStarPath(start, targetLiving, obstacles, bounds, 0.25);
 
   assert(path.length >= 2, `Expected path length >= 2, got ${path.length}`);

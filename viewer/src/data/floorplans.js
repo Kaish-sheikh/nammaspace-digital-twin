@@ -377,8 +377,8 @@ export const FLOOR_PLANS = {
         color: '#06b6d4',
         fillColor: 'rgba(6, 182, 212, 0.14)',
         strokeColor: 'rgba(6, 182, 212, 0.55)',
-        bounds: { minX: -6.4, maxX: -4.0, minZ: 0.5, maxZ: 5.8 },
-        labelX: -5.2, labelZ: 3.2,
+        bounds: { minX: -6.4, maxX: -4.0, minZ: -1.2, maxZ: 5.8 },
+        labelX: -5.2, labelZ: 2.5,
         desc: 'Quiet workstation desk and reference library.'
       }
     ],
@@ -391,12 +391,12 @@ export const FLOOR_PLANS = {
 
       // Partition Walls (Updated per architectural drawing)
       { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Relocated bedroom boundary next to sofa
-      { x1: 2.5, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Horizontal partition right of foyer
+      { x1: 1.2, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Horizontal partition right of foyer
+      { x1: 2.7, z1: -5.8, x2: 2.7, z2: 0.5, thickness: 0.14, type: 'inner' }, // East foyer and kitchen corridor wall
       { x1: -2.4, z1: -3.2, x2: -2.4, z2: 0.5, thickness: 0.14, type: 'inner' }, // Dining west wall
       { x1: -2.4, z1: -3.2, x2: -0.5, z2: -3.2, thickness: 0.14, type: 'inner' }, // Dining north wall
-      { x1: -6.5, z1: 0.5, x2: -4.1, z2: 0.5, thickness: 0.14, type: 'inner' },  // Study north wall
-      { x1: -4.1, z1: 2.0, x2: -2.0, z2: 2.0, thickness: 0.14, type: 'inner' },  // Living alcove divider
-      { x1: -4.1, z1: 2.0, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' },  // Study vertical partition
+      { x1: -6.5, z1: -1.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // North-west corridor wall
+      { x1: -4.1, z1: -1.2, x2: -4.1, z2: 5.9, thickness: 0.14, type: 'inner' }, // Study vertical partition
       { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }  // Kitchen prep divider
     ],
     openings: [
