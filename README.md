@@ -14,7 +14,7 @@
 | **Live WebGL Web App** | [https://nammaspace-digital-twin.vercel.app](https://nammaspace-digital-twin.vercel.app) |
 | **GitHub Repository (`round-2`)** | [https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2](https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2) |
 | **Master Google Drive Folder** | [https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing](https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing) |
-| **Technical Abstract (PDF)** | [https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing](https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing) |
+| **Technical Abstract (PDF)** | [https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing](https://drive.google.com/file/d/12l1spWKhIIFkO_igjnv2aAOiaASouSow/view?usp=sharing) |
 | **Narrated Walkthrough Video (MP4)** | [https://drive.google.com/drive/folders/10CzPKfxc79nTRogayNUlDwI7TqnEVrZk?usp=sharing](https://drive.google.com/file/d/10lJvRleBGWeChMeddHd3yqOQLibPOBct/view?usp=drive_link) |
 | **Raw 4K Video Captures Folder** | [https://drive.google.com/drive/folders/1A0JPKdpVtJ13wpoWwjN4FbwWg0pOSKpM?usp=sharing](https://drive.google.com/drive/folders/1A0JPKdpVtJ13wpoWwjN4FbwWg0pOSKpM?usp=sharing) |
 
