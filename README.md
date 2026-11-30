@@ -12,7 +12,7 @@
 | Deliverable | Endpoint / URL |
 |---|---|
 | **Live WebGL Web App** | [https://nammaspace-digital-twin.vercel.app](https://nammaspace-digital-twin.vercel.app) |
-| **GitHub Repository (`round-2`)** | [https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2](https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2) |
+| **GitHub Repository (`round-2`)** | [https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2](https://github.com/Kaish-sheikh/nammaspace-digital-twin) |
 | **Master Google Drive Folder** | [https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing](https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing) |
 | **Technical Abstract (PDF)** | [https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing](https://drive.google.com/file/d/12l1spWKhIIFkO_igjnv2aAOiaASouSow/view?usp=sharing) |
 | **Narrated Walkthrough Video (MP4)** | [https://drive.google.com/file/d/10lJvRleBGWeChMeddHd3yqOQLibPOBct/view?usp=drive_link](https://drive.google.com/file/d/1cXItgdNgDRZqruvR5s6k9RYk_AY8vvlR/view?usp=drive_link) |
