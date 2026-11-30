@@ -338,37 +338,15 @@ export const FLOOR_PLANS = {
         desc: '6-person dining table and central family concourse.'
       },
       {
-        id: 'zone_apartment_kitchen',
-        name: 'Modular Chef Kitchen',
-        badge: 'KITCHEN',
-        color: '#10b981',
-        fillColor: 'rgba(16, 185, 129, 0.15)',
-        strokeColor: 'rgba(16, 185, 129, 0.55)',
-        bounds: { minX: -0.4, maxX: 3.2, minZ: -5.8, maxZ: -3.2 },
-        labelX: 1.4, labelZ: -4.5,
-        desc: 'Quartz counters, induction hob, sink, and double-door fridge.'
-      },
-      {
         id: 'zone_apartment_living',
         name: 'Living Lounge',
         badge: 'LIVING',
         color: '#38bdf8',
         fillColor: 'rgba(56, 189, 248, 0.14)',
         strokeColor: 'rgba(56, 189, 248, 0.55)',
-        bounds: { minX: -3.5, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
-        labelX: -1.2, labelZ: 3.2,
-        desc: 'Spacious central living area with sectional sofa and media wall.'
-      },
-      {
-        id: 'zone_apartment_bedroom',
-        name: 'Master Bedroom Suite',
-        badge: 'BEDROOM',
-        color: '#8b5cf6',
-        fillColor: 'rgba(139, 92, 246, 0.14)',
-        strokeColor: 'rgba(139, 92, 246, 0.55)',
-        bounds: { minX: 1.2, maxX: 6.4, minZ: 0.5, maxZ: 5.8 },
-        labelX: 3.8, labelZ: 3.2,
-        desc: 'King-size platform bed, wardrobe, and east window.'
+        bounds: { minX: -0.4, maxX: 3.2, minZ: -5.8, maxZ: -3.2 },
+        labelX: 1.4, labelZ: -4.5,
+        desc: 'Contemporary living lounge with sectional sofa and ambient lighting.'
       },
       {
         id: 'zone_apartment_study',
@@ -377,9 +355,31 @@ export const FLOOR_PLANS = {
         color: '#06b6d4',
         fillColor: 'rgba(6, 182, 212, 0.14)',
         strokeColor: 'rgba(6, 182, 212, 0.55)',
+        bounds: { minX: -3.5, maxX: 1.2, minZ: 0.5, maxZ: 5.8 },
+        labelX: -1.2, labelZ: 3.2,
+        desc: 'Spacious study and focus alcove with executive desk and library.'
+      },
+      {
+        id: 'zone_apartment_kitchen',
+        name: 'Modular Chef Kitchen',
+        badge: 'KITCHEN',
+        color: '#10b981',
+        fillColor: 'rgba(16, 185, 129, 0.15)',
+        strokeColor: 'rgba(16, 185, 129, 0.55)',
         bounds: { minX: -6.4, maxX: -3.5, minZ: -1.2, maxZ: 5.8 },
         labelX: -4.8, labelZ: 2.5,
-        desc: 'Quiet workstation desk and reference library.'
+        desc: 'Quartz preparation counters, induction hob, sink, and modular storage.'
+      },
+      {
+        id: 'zone_apartment_bedroom',
+        name: 'Master Bedroom Suite',
+        badge: 'BEDROOM',
+        color: '#8b5cf6',
+        fillColor: 'rgba(139, 92, 246, 0.14)',
+        strokeColor: 'rgba(139, 92, 246, 0.55)',
+        bounds: { minX: 1.2, maxX: 6.5, minZ: -0.5, maxZ: 5.9 },
+        labelX: 3.8, labelZ: 2.8,
+        desc: 'King-size platform bed, wardrobe wing, and expansive sleeping suite.'
       }
     ],
     walls: [
@@ -390,17 +390,15 @@ export const FLOOR_PLANS = {
       { x1: -6.5, z1: 5.9, x2: -6.5, z2: -5.9, thickness: 0.18, type: 'outer' },
 
       // Partition Walls (Updated per architectural drawing)
-      { x1: 1.2, z1: 1.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Purple vertical line & bedroom partition (doorway at 0.5 to 1.5)
-      { x1: -3.5, z1: 0.5, x2: -0.5, z2: 0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal line (left of opening)
-      { x1: 0.5, z1: 0.5, x2: 1.2, z2: 0.5, thickness: 0.14, type: 'inner' },  // Purple horizontal line (right of opening)
-      { x1: 3.2, z1: 0.5, x2: 6.5, z2: 0.5, thickness: 0.14, type: 'inner' },  // Master bedroom north wall (entrance hallway at X=1.2 to 3.2 is fully open!)
-      { x1: 3.2, z1: -5.8, x2: 3.2, z2: -0.5, thickness: 0.14, type: 'inner' }, // Corridor wall (yellow line segment removed)
-      { x1: 3.2, z1: -0.5, x2: 6.5, z2: -0.5, thickness: 0.14, type: 'inner' }, // Purple horizontal divider right of foyer
+      { x1: 1.2, z1: -0.5, x2: 1.2, z2: 5.9, thickness: 0.14, type: 'inner' },  // Extended vertical partition wall next to bedroom
+      { x1: -3.5, z1: 0.5, x2: -0.5, z2: 0.5, thickness: 0.14, type: 'inner' }, // Horizontal line left of opening
+      { x1: 0.5, z1: 0.5, x2: 1.2, z2: 0.5, thickness: 0.14, type: 'inner' },  // Horizontal line right of opening
+      { x1: 3.2, z1: -5.8, x2: 3.2, z2: -0.5, thickness: 0.14, type: 'inner' }, // Corridor wall
+      { x1: 3.2, z1: -0.5, x2: 6.5, z2: -0.5, thickness: 0.14, type: 'inner' }, // Horizontal divider right of foyer
       { x1: -2.4, z1: -3.2, x2: -0.5, z2: -3.2, thickness: 0.14, type: 'inner' }, // Dining north wall
-      { x1: -2.4, z1: -3.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // Purple dining west wall
+      { x1: -2.4, z1: -3.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // Dining west wall
       { x1: -6.5, z1: -1.2, x2: -2.4, z2: -1.2, thickness: 0.14, type: 'inner' }, // North-west corridor wall
-      { x1: -3.5, z1: 0.5, x2: -3.5, z2: 5.9, thickness: 0.14, type: 'inner' }, // Orange line: Study vertical partition (replaces old boundary to left)
-      { x1: -0.1, z1: -5.9, x2: -0.1, z2: -3.5, thickness: 0.14, type: 'inner' }  // Kitchen prep divider
+      { x1: -3.5, z1: 0.5, x2: -3.5, z2: 5.9, thickness: 0.14, type: 'inner' }  // Kitchen / Study vertical partition
     ],
     openings: [
       { id: 'apt_door_main', name: 'Main Foyer Entryway', x1: 2.8, z1: -2.8, x2: 2.8, z2: -1.8, thickness: 0.10, type: 'entrance' },
@@ -409,13 +407,13 @@ export const FLOOR_PLANS = {
       { id: 'apt_window_living', name: 'South Living Window Wall', x1: -2.5, z1: 5.9, x2: 0.5, z2: 5.9, thickness: 0.10, type: 'window' }
     ],
     furniture: [
-      { id: 'apt_f_couch', name: 'Sectional Sofa', minX: -1.8, maxX: 0.8, minZ: 3.2, maxZ: 5.0, color: '#38bdf8' },
-      { id: 'apt_f_tv', name: 'Media Credenza', minX: -3.3, maxX: -2.3, minZ: 4.2, maxZ: 5.4, color: '#f59e0b' },
+      { id: 'apt_f_couch', name: 'Sectional Sofa', minX: 0.4, maxX: 2.4, minZ: -5.2, maxZ: -3.8, color: '#38bdf8' },
+      { id: 'apt_f_desk', name: 'Study Desk', minX: -2.2, maxX: 0.4, minZ: 3.4, maxZ: 4.8, color: '#06b6d4' },
+      { id: 'apt_f_tv', name: 'Media Credenza', minX: -3.3, maxX: -2.3, minZ: 3.8, maxZ: 5.2, color: '#f59e0b' },
       { id: 'apt_f_dining', name: 'Dining Set', minX: -1.3, maxX: 0.3, minZ: -2.6, maxZ: -0.8, color: '#f59e0b' },
       { id: 'apt_f_bed', name: 'King Bed', minX: 3.8, maxX: 6.0, minZ: 3.0, maxZ: 5.2, color: '#8b5cf6' },
-      { id: 'apt_f_counter', name: 'Kitchen Counter', minX: 0.4, maxX: 2.2, minZ: -5.6, maxZ: -4.4, color: '#10b981' },
-      { id: 'apt_f_fridge', name: 'Fridge', minX: 0.7, maxX: 1.9, minZ: -4.3, maxZ: -3.6, color: '#3b82f6' },
-      { id: 'apt_f_desk', name: 'Study Desk', minX: -5.5, maxX: -4.4, minZ: 3.6, maxZ: 4.9, color: '#06b6d4' }
+      { id: 'apt_f_counter', name: 'Kitchen Counter', minX: -6.2, maxX: -5.0, minZ: 0.8, maxZ: 2.2, color: '#10b981' },
+      { id: 'apt_f_fridge', name: 'Fridge', minX: -6.2, maxX: -5.0, minZ: 3.4, maxZ: 4.6, color: '#3b82f6' }
     ]
   }
 };

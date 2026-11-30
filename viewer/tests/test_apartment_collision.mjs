@@ -39,16 +39,16 @@ test('apartment floorplan zones identify key coordinates accurately', () => {
   const foyerZone = getZoneAtPoint(1.85, -1.3, 'apartment');
   assert(foyerZone && foyerZone.id === 'zone_apartment_foyer', `Expected foyer zone, got ${foyerZone?.id}`);
 
-  const livingZone = getZoneAtPoint(-0.7, 3.2, 'apartment');
+  const livingZone = getZoneAtPoint(1.2, -4.5, 'apartment');
   assert(livingZone && livingZone.id === 'zone_apartment_living', `Expected living zone, got ${livingZone?.id}`);
 
   const bedZone = getZoneAtPoint(3.8, 3.2, 'apartment');
   assert(bedZone && bedZone.id === 'zone_apartment_bedroom', `Expected bedroom zone, got ${bedZone?.id}`);
 
-  const kitZone = getZoneAtPoint(1.2, -4.5, 'apartment');
+  const kitZone = getZoneAtPoint(-5.2, 2.5, 'apartment');
   assert(kitZone && kitZone.id === 'zone_apartment_kitchen', `Expected kitchen zone, got ${kitZone?.id}`);
 
-  const studyZone = getZoneAtPoint(-5.2, 2.5, 'apartment');
+  const studyZone = getZoneAtPoint(-0.7, 3.2, 'apartment');
   assert(studyZone && studyZone.id === 'zone_apartment_study', `Expected study zone, got ${studyZone?.id}`);
 });
 

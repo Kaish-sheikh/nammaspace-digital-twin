@@ -672,8 +672,8 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_part_bed',
       name: 'Master Bedroom Left Partition Wall',
-      minX: 1.1, maxX: 1.3, minZ: 1.5, maxZ: 5.8,
-      type: 'wall', desc: 'Master bedroom partition wall relocated next to sectional sofa (purple vertical line, passage at z=0.5-1.5)'
+      minX: 1.1, maxX: 1.3, minZ: -0.5, maxZ: 5.8,
+      type: 'wall', desc: 'Master bedroom partition wall relocated next to bedroom (extended purple vertical line)'
     },
     {
       id: 'apt_part_living_n_left',
@@ -727,27 +727,21 @@ export const ENV_OBSTACLES = Object.freeze({
       id: 'apt_part_study_w',
       name: 'Study Alcove Partition Wall',
       minX: -3.65, maxX: -3.35, minZ: 0.5, maxZ: 5.8,
-      type: 'wall', desc: 'Orange line: Vertical partition dividing study alcove from living room'
-    },
-    {
-      id: 'apt_part_kit',
-      name: 'Kitchen Prep Counter Wall',
-      minX: -0.2, maxX: 0.05, minZ: -5.8, maxZ: -3.5,
-      type: 'wall', desc: 'Kitchen prep and plumbing divider wall'
+      type: 'wall', desc: 'Vertical partition dividing kitchen from study room'
     },
 
     // Physical Furniture & Fixtures
     {
       id: 'apt_couch',
       name: 'Living Sectional Sofa',
-      minX: -1.8, maxX: 0.8, minZ: 3.2, maxZ: 5.0,
-      type: 'furniture', desc: 'Contemporary sectional sofa ensemble'
+      minX: 0.4, maxX: 2.4, minZ: -5.2, maxZ: -3.8,
+      type: 'furniture', desc: 'Contemporary sectional sofa ensemble in North Lounge'
     },
     {
       id: 'apt_tv_unit',
       name: 'Media Console Credenza',
-      minX: -3.3, maxX: -2.3, minZ: 4.2, maxZ: 5.4,
-      type: 'furniture', desc: 'Living room media credenza'
+      minX: -3.3, maxX: -2.3, minZ: 3.8, maxZ: 5.2,
+      type: 'furniture', desc: 'Study room media credenza'
     },
     {
       id: 'apt_dining_set',
@@ -764,20 +758,20 @@ export const ENV_OBSTACLES = Object.freeze({
     {
       id: 'apt_kitchen_counter',
       name: 'Quartz Kitchen Counter & Sink',
-      minX: 0.4, maxX: 2.2, minZ: -5.6, maxZ: -4.4,
+      minX: -6.2, maxX: -5.0, minZ: 0.8, maxZ: 2.2,
       type: 'counter', desc: 'Kitchen quartz preparation counter and sink'
     },
     {
       id: 'apt_kitchen_fridge',
       name: 'Double-Door Refrigerator',
-      minX: 0.7, maxX: 1.9, minZ: -4.3, maxZ: -3.6,
+      minX: -6.2, maxX: -5.0, minZ: 3.4, maxZ: 4.6,
       type: 'furniture', desc: 'Double-door refrigerator appliance'
     },
     {
       id: 'apt_study_desk',
       name: 'Study Desk & Bookshelf',
-      minX: -5.5, maxX: -4.4, minZ: 3.6, maxZ: 4.9,
-      type: 'furniture', desc: 'Workstation desk and reference bookshelf'
+      minX: -2.0, maxX: 0.2, minZ: 3.4, maxZ: 4.8,
+      type: 'furniture', desc: 'Workstation desk and reference bookshelf in Study Alcove'
     }
   ]
 });
@@ -849,11 +843,11 @@ export const POI_APPROACH_POINTS = Object.freeze({
 
   // --- Apartment Showcase (6 POIs) ---
   apartment_entry_foyer: Object.freeze({ x: 1.80, z: -1.40 }),
-  apartment_living_lounge: Object.freeze({ x: -0.50, z: 2.50 }),
+  apartment_living_lounge: Object.freeze({ x: 1.20, z: -3.50 }),
   apartment_dining_island: Object.freeze({ x: -0.50, z: -0.40 }),
   apartment_master_bedroom: Object.freeze({ x: 3.50, z: 2.00 }),
-  apartment_modern_kitchen: Object.freeze({ x: 0.20, z: -3.00 }),
-  apartment_study_alcove: Object.freeze({ x: -4.80, z: 2.50 })
+  apartment_modern_kitchen: Object.freeze({ x: -4.20, z: 2.50 }),
+  apartment_study_alcove: Object.freeze({ x: -0.50, z: 2.50 })
 });
 
 /**

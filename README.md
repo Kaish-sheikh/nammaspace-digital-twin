@@ -50,7 +50,7 @@ Both environments switch seamlessly in real time via the top navigation bar with
 
 Every photon was captured on-site inside physical real-world residential spaces by Kaish Sheikh (Team Lead):
 
-- **Hardware:** Everyday OnePlus 9R smartphone (Sony IMX586 sensor, primary 1x 26mm-equivalent wide lens, native f/1.7 aperture). Zero external LiDAR rigs or gimbals.
+- **Hardware:** Everyday OnePlus 9R smartphone (primary 1x 26mm-equivalent wide lens, native f/1.7 aperture). Zero external LiDAR rigs or gimbals.
 - **Recording Settings:** 4K UHD (`3840×2160`), 30.0 fps, landscape orientation, HEVC encoding.
 - **Exposure / Focus Lock:** Manual AE/AF locked per pass under diffuse daytime ambient light combined with 4000K overhead LED illumination to prevent exposure flickering.
 - **Apartment Video Inventory (Available in `raw_capture/` and `raw_video/`):**
