@@ -63,8 +63,6 @@ Every photon was captured on-site inside physical real-world residential spaces 
   - `R10_APT_CeilingFixturesPass_184938.mp4` (3:14, 608 MB): Upward-angled pass covering ceiling cornices, beams, and recessed lighting.
   - `R11_APT_FloorThresholdPass_184943.mp4` (0:59, 186 MB): Downward floor sweep capturing tile grout lines, baseboards, and door sills.
   - *Plus My Floor passes `R01_GF_MidPass.mp4`, `R02_GF_UpperPass.mp4`, and `R03_GF_LowerObjectPass.mp4`.*
-- **Metadata Documentation:** Full metadata logged in both formatted Excel workbook [`capture_log.xlsx`](submission_round2/capture_log.xlsx) and [`capture_log.csv`](submission_round2/capture_log.csv).
-
 ---
 
 ## ⚙️ Reconstruction Pipeline & Engineering Innovations
