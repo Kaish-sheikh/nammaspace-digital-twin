@@ -1,6 +1,0 @@
-DRIVE_FOLDER=https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing
-LIVE_WEB_APP=https://nammaspace-digital-twin.vercel.app
-GITHUB_REPO=https://github.com/Kaish-sheikh/nammaspace-digital-twin/tree/round-2
-ABSTRACT_PDF=https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing
-WALKTHROUGH_VIDEO=https://drive.google.com/drive/folders/10CzPKfxc79nTRogayNUlDwI7TqnEVrZk?usp=sharing
-RAW_CAPTURE_FOLDER=https://drive.google.com/drive/folders/1A0JPKdpVtJ13wpoWwjN4FbwWg0pOSKpM?usp=sharing
