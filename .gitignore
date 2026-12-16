@@ -30,6 +30,26 @@ viewer/public/Milano, Little Nail Shop-compressed-50pct.*
 viewer/screenshot_*.png
 viewer/scripts/
 
+# Environment & Secrets (NEVER commit API keys)
+.env
+.env.*
+pipeline/.env
+
+# Python Pipeline Venv, Cache & Local Workspaces
+pipeline/.venv/
+pipeline/workspace/
+pipeline/**/__pycache__/
+*.pyc
+tools/
+pipeline/tools/
+
+# Keep only production namma_auditorium_final .ksplat/.json for GitHub & Vercel deploy
+viewer/public/venues/**/*.splat
+viewer/public/venues/**/model_mobile.*
+viewer/public/venues/apartment_*/
+viewer/public/venues/apart_main_final/
+viewer/public/venues/merged_apartment_test/
+
 # Local reference & agent files (kept on machine, hidden from git & judges)
 .agents/
 AGENTS.md

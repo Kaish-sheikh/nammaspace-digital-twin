@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaSpace — Round 3 Pipeline Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <div class="title">NAMMASPACE <span>PIPELINE STUDIO</span></div>
+        <div class="sub">Anti-Room-Merge AI • Constrained COLMAP → AirVis Studio • 1:1 Metric Calibration</div>
+      </div>
+    </div>
+    <div class="sys-pills" id="sys-pills">
+      <span class="pill" id="pill-colmap">COLMAP: …</span>
+      <span class="pill" id="pill-airvis">AirVis Studio: …</span>
+      <span class="pill" id="pill-ffmpeg">FFmpeg: …</span>
+      <span class="pill" id="pill-vlm">Local VLM: …</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-head">
+        <h2>1. Capture &amp; Blueprint Ingest</h2>
+        <select id="existing-projects"><option value="">Load Existing Project…</option></select>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Venue Name</label>
+          <input id="venue-name" type="text" placeholder="e.g. IITB LHC Hall 101" />
+          <label>Local Video / Frame Folder Paths (one per line, fast for 4K files)</label>
+          <textarea id="local-paths" rows="3" placeholder="C:\captures\LHC_Pass1.mp4"></textarea>
+          <div class="row">
+            <div>
+              <label>Extract FPS (auto-capped for long videos)</label>
+              <input id="extract-fps" type="number" value="1.5" step="0.1" min="0.1" max="10" />
+            </div>
+            <div>
+              <label>Optional 2D Floorplan Path</label>
+              <input id="local-blueprint" type="text" placeholder="C:\captures\floorplan.png" />
+            </div>
+          </div>
+          <button id="btn-create-local" class="btn primary">Create / Open Local Project</button>
+        </div>
+        <div>
+          <label>Or Upload Video(s) + Floorplan Directly</label>
+          <input id="upload-videos" type="file" multiple accept="video/*,image/*" />
+          <label>Optional 2D Floorplan Image</label>
+          <input id="upload-blueprint" type="file" accept="image/*" />
+          <button id="btn-upload-project" class="btn secondary">Upload &amp; Create Project</button>
+          <div class="divider"></div>
+          <div class="row">
+            <div>
+              <label>Doubt Similarity Threshold</label>
+              <input id="doubt-thresh" type="number" value="0.84" step="0.02" min="0.5" max="0.99" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button id="btn-analyze" class="btn emerald" disabled>Run AI Room &amp; Blueprint Analysis</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="analysis-summary" class="status-box hidden"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>2. AI Room-Similarity Doubt Queue (Prevent Merging Rooms)</h2>
+        <span id="constraints-badge" class="badge">No constraints built yet</span>
+      </div>
+      <p class="hint">When two non-adjacent rooms look visually alike, confirm whether they are separate rooms. Blocked pairs are stripped from COLMAP's match graph before AirVis Studio trains.</p>
+      <div id="segments-strip" class="segments-strip"></div>
+      <div id="doubts-list" class="doubts-list">
+        <div class="empty">Run AI Analysis in Step 1 to inspect detected rooms and potential aliasing doubts.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>3. Constrained COLMAP &amp; 3DGS Training</h2>
+        <span id="job-status-badge" class="badge">Idle</span>
+      </div>
+      <div class="row-4">
+        <div>
+          <label>SfM Mapper</label>
+          <select id="airvis-preset">
+            <option value="glomap" selected>GLOMAP (Global SfM)</option>
+            <option value="incremental">COLMAP Incremental</option>
+          </select>
+        </div>
+        <div>
+          <label>Trainer Backend</label>
+          <select id="trainer-backend">
+            <option value="brush" selected>Brush (OOOSplat Open-Source)</option>
+            <option value="airvis">AirVis Studio (Vulkan)</option>
+            <option value="postshot">Postshot CLI</option>
+          </select>
+        </div>
+        <div>
+          <label>Max Splats (kSplats)</label>
+          <input id="ps-splats" type="number" value="3000" min="500" max="6000" step="250" />
+        </div>
+        <div>
+          <label>Train kSteps (100 = Postshot HQ)</label>
+          <input id="ps-steps" type="number" value="100" min="1" max="200" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btn-reconstruct" class="btn primary" disabled>Build Constrained Twin</button>
+        </div>
+      </div>
+      <pre id="job-logs" class="logs">Waiting for reconstruction job…</pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>4. RANSAC Floor Leveling &amp; 2-Point Metric Scale Calibrator</h2>
+        <a id="viewer-link" class="btn emerald hidden" target="_blank" href="#">Open in NammaSpace Viewer ↗</a>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="canvas-wrap">
+            <canvas id="calib-canvas" width="780" height="540"></canvas>
+            <div class="canvas-overlay">Click 2 corners (e.g. bed/doorway/table) • Scroll to Zoom • Right-Drag to Pan</div>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="btn-load-preview" class="btn secondary" disabled>Load Point Cloud Preview</button>
+            <button id="btn-clear-points" class="btn secondary">Clear P1 / P2</button>
+            <button id="btn-load-layout" class="btn primary" disabled>Edit Walls &amp; Bounds (1:1)</button>
+          </div>
+          <div id="layout-toolbar" class="row hidden" style="margin-top:8px;flex-wrap:wrap;gap:6px;">
+            <select id="canvas-tool-mode" style="width:auto;">
+              <option value="wall" selected>Drag: Draw Wall / Obstacle</option>
+              <option value="bounds">Drag: Set Walkable Bounds</option>
+              <option value="pick">Click: Pick P1 / P2</option>
+            </select>
+            <button id="btn-undo-wall" class="btn secondary">Undo Last Wall</button>
+            <button id="btn-clear-auto-obs" class="btn secondary">Clear Auto Cells</button>
+            <button id="btn-save-layout" class="btn emerald">Save Collisions &amp; Bounds</button>
+          </div>
+        </div>
+        <div>
+          <label>Point 1 (X, Y, Z)</label>
+          <input id="p1-input" type="text" value="0, 0, 0" />
+          <label>Point 2 (X, Y, Z)</label>
+          <input id="p2-input" type="text" value="1, 0, 0" />
+          <div class="row">
+            <div>
+              <label>Measured Real Distance</label>
+              <input id="real-dist" type="number" value="90" step="0.5" min="0.1" />
+            </div>
+            <div>
+              <label>Unit</label>
+              <select id="real-unit">
+                <option value="cm" selected>Centimeters (cm)</option>
+                <option value="m">Meters (m)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <div>
+              <label>AprilTag Size (cm, optional auto-scale)</label>
+              <input id="apriltag-cm" type="number" value="20" step="1" min="2" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button id="btn-apriltag-scale" class="btn secondary" disabled>Auto-Scale via AprilTag</button>
+            </div>
+          </div>
+          <label>Optional Raw PLY Path (auto-filled after Step 3)</label>
+          <input id="ply-path" type="text" placeholder="Auto-filled from Step 3 (AirVis Studio)" />
+          <button id="btn-calibrate" class="btn emerald" disabled>Level Floor (Y=0), Scale 1:1 &amp; Export .ksplat</button>
+          <div id="calib-report" class="status-box hidden"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,545 @@
+{
+  "id": "namma_auditorium_final",
+  "name": "Namma Auditorium Final (1:1 Metric)",
+  "path": "/venues/namma_auditorium_final/model.ksplat",
+  "fallbackPath": "/venues/namma_auditorium_final/model.splat",
+  "size": "2.99M Splats",
+  "splatCount": "2,990,533 Splats",
+  "fidelity": "Metric 1:1 3DGS (SuperSplat Cleaned)",
+  "rotation": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "position": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "scale": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 1.0
+  },
+  "splatScale": 1.15,
+  "eyeHeight": 1.48,
+  "cameraPos": {
+    "x": 5.5,
+    "y": 1.89,
+    "z": 0.3
+  },
+  "cameraLook": {
+    "x": -2.5,
+    "y": 1.48,
+    "z": 0.3
+  },
+  "splatAlphaRemovalThreshold": 5,
+  "calibration": {
+    "scaleFactor": 1.28,
+    "floorNormalBefore": [
+      -0.027,
+      -0.9996,
+      -0.0041
+    ],
+    "floorInlierRatio": 0.4606,
+    "referenceDistanceMeters": 0.16
+  },
+  "walkableBounds": {
+    "minX": -5.45,
+    "maxX": 9.45,
+    "minZ": -4.25,
+    "maxZ": 4.85
+  },
+  "roomBoundary": {
+    "id": "namma_auditorium_final_shell",
+    "name": "Namma Auditorium Perimeter",
+    "minX": -5.45,
+    "maxX": 9.45,
+    "minZ": -4.25,
+    "maxZ": 4.85,
+    "doorways": []
+  },
+  "obstacles": [
+    {
+      "id": "aud_wall_n",
+      "name": "North Side Wall",
+      "minX": -5.45,
+      "maxX": 9.55,
+      "minZ": -4.35,
+      "maxZ": -3.9,
+      "type": "wall"
+    },
+    {
+      "id": "aud_wall_s",
+      "name": "South Side Wall",
+      "minX": -5.45,
+      "maxX": 9.55,
+      "minZ": 4.45,
+      "maxZ": 4.85,
+      "type": "wall"
+    },
+    {
+      "id": "aud_wall_w",
+      "name": "Rear West Wall",
+      "minX": -5.7,
+      "maxX": -5.35,
+      "minZ": -4.25,
+      "maxZ": 4.85,
+      "type": "wall"
+    },
+    {
+      "id": "aud_wall_e",
+      "name": "Stage Back Wall",
+      "minX": 9.4,
+      "maxX": 9.8,
+      "minZ": -4.25,
+      "maxZ": 4.85,
+      "type": "wall"
+    },
+    {
+      "id": "aud_seating_block",
+      "name": "Auditorium Seating Tiers (Rows 1-8)",
+      "minX": -4.4,
+      "maxX": 2.6,
+      "minZ": -2.45,
+      "maxZ": 3.15,
+      "type": "furniture"
+    }
+  ],
+  "pois": [
+    {
+      "id": "aud_entry_north",
+      "title": "Main Entry Gate 1 (North)",
+      "category": "zone",
+      "badge": "ENTRY 1",
+      "roomName": "North Rear Entry Gate",
+      "capacity": "Main Hall Entry",
+      "desc": "Primary rear entry gate at the top of the north stepped aisle.",
+      "keyEquipment": [
+        "Entry Gate 1",
+        "Upper Landing (+0.80m)"
+      ],
+      "pos": {
+        "x": -4.85,
+        "y": 1.65,
+        "z": -3.15
+      },
+      "color": 1096065,
+      "searchTags": [
+        "entry",
+        "gate 1",
+        "entrance",
+        "door",
+        "north",
+        "arrive"
+      ],
+      "status": "Available"
+    },
+    {
+      "id": "aud_entry_south",
+      "title": "Main Entry Gate 2 (South)",
+      "category": "zone",
+      "badge": "ENTRY 2",
+      "roomName": "South Rear Entry Gate",
+      "capacity": "Main Hall Entry",
+      "desc": "Second rear entry gate at the top of the south stepped aisle.",
+      "keyEquipment": [
+        "Entry Gate 2",
+        "Upper Landing (+0.80m)"
+      ],
+      "pos": {
+        "x": -4.85,
+        "y": 1.65,
+        "z": 3.8
+      },
+      "color": 1096065,
+      "searchTags": [
+        "entry",
+        "gate 2",
+        "entrance",
+        "door",
+        "south",
+        "arrive"
+      ],
+      "status": "Available"
+    },
+    {
+      "id": "aud_exit",
+      "title": "Fire Exit Door",
+      "category": "room",
+      "badge": "EXIT",
+      "roomName": "Front North Fire Exit",
+      "capacity": "Emergency Egress",
+      "desc": "Wooden Fire Exit door beside the main stage on the north front corridor.",
+      "keyEquipment": [
+        "Fire Exit Door",
+        "Front Stage Access"
+      ],
+      "pos": {
+        "x": 3.85,
+        "y": 1.05,
+        "z": -3.45
+      },
+      "color": 16096779,
+      "searchTags": [
+        "exit",
+        "fire exit",
+        "door",
+        "north",
+        "out",
+        "emergency"
+      ],
+      "status": "Available"
+    },
+    {
+      "id": "aud_stage",
+      "title": "Main Stage (Walk On Stage)",
+      "category": "zone",
+      "badge": "STAGE",
+      "roomName": "Center Presentation Stage",
+      "capacity": "Accessible Raised Deck (+0.40m)",
+      "desc": "Walk right up the stage steps onto the center presentation deck overlooking all 8 seating tiers.",
+      "keyEquipment": [
+        "Stage Deck +0.40m",
+        "Dual PA Monitors",
+        "160mm AprilTag Anchors"
+      ],
+      "pos": {
+        "x": 6.6,
+        "y": 1.35,
+        "z": 0.3
+      },
+      "color": 3900150,
+      "searchTags": [
+        "stage",
+        "podium",
+        "speaker",
+        "presentation",
+        "on stage"
+      ],
+      "status": "Available"
+    }
+  ],
+  "floorplan": {
+    "bounds": {
+      "minX": -5.45,
+      "maxX": 9.45,
+      "minZ": -4.25,
+      "maxZ": 4.85
+    },
+    "zones": [
+      {
+        "id": "z_stage",
+        "name": "Main Stage (+0.41m)",
+        "badge": "STAGE",
+        "color": "#3b82f6",
+        "fillColor": "#3b82f628",
+        "strokeColor": "#3b82f6",
+        "bounds": {
+          "minX": 4.45,
+          "maxX": 9.4,
+          "minZ": -3.9,
+          "maxZ": 4.45
+        },
+        "labelPos": {
+          "x": 6.9,
+          "z": 0.3
+        }
+      },
+      {
+        "id": "z_seating",
+        "name": "Seating Rows 1-8",
+        "badge": "SEATS",
+        "color": "#8b5cf6",
+        "fillColor": "#8b5cf628",
+        "strokeColor": "#8b5cf6",
+        "bounds": {
+          "minX": -4.4,
+          "maxX": 2.6,
+          "minZ": -2.45,
+          "maxZ": 3.15
+        },
+        "labelPos": {
+          "x": -0.9,
+          "z": 0.3
+        }
+      },
+      {
+        "id": "z_aisles",
+        "name": "Front Cross-Aisle",
+        "badge": "FRONT",
+        "color": "#10b981",
+        "fillColor": "#10b98128",
+        "strokeColor": "#10b981",
+        "bounds": {
+          "minX": 2.6,
+          "maxX": 4.45,
+          "minZ": -3.9,
+          "maxZ": 4.45
+        },
+        "labelPos": {
+          "x": 3.5,
+          "z": 0.2
+        }
+      },
+      {
+        "id": "z_aisle_s",
+        "name": "South Stepped Aisle",
+        "badge": "STAIRS",
+        "color": "#10b981",
+        "fillColor": "#10b98120",
+        "strokeColor": "#10b981",
+        "bounds": {
+          "minX": -5.35,
+          "maxX": 2.6,
+          "minZ": 3.15,
+          "maxZ": 4.45
+        },
+        "labelPos": {
+          "x": -1.2,
+          "z": 3.8
+        }
+      },
+      {
+        "id": "z_aisle_n",
+        "name": "North Stepped Aisle",
+        "badge": "STAIRS",
+        "color": "#10b981",
+        "fillColor": "#10b98120",
+        "strokeColor": "#10b981",
+        "bounds": {
+          "minX": -5.35,
+          "maxX": 2.6,
+          "minZ": -3.9,
+          "maxZ": -2.45
+        },
+        "labelPos": {
+          "x": -1.2,
+          "z": -3.15
+        }
+      },
+      {
+        "id": "z_rear_landing",
+        "name": "Upper Rear Landing (+0.80m)",
+        "badge": "REAR",
+        "color": "#a855f7",
+        "fillColor": "#a855f720",
+        "strokeColor": "#a855f7",
+        "bounds": {
+          "minX": -5.35,
+          "maxX": -4.4,
+          "minZ": -2.45,
+          "maxZ": 3.15
+        },
+        "labelPos": {
+          "x": -4.85,
+          "z": 0.3
+        }
+      }
+    ],
+    "walls": [],
+    "furniture": [
+      {
+        "id": "aud_wall_n",
+        "name": "North Side Wall",
+        "minX": -5.45,
+        "maxX": 9.55,
+        "minZ": -4.35,
+        "maxZ": -3.9,
+        "type": "wall"
+      },
+      {
+        "id": "aud_wall_s",
+        "name": "South Side Wall",
+        "minX": -5.45,
+        "maxX": 9.55,
+        "minZ": 4.45,
+        "maxZ": 4.85,
+        "type": "wall"
+      },
+      {
+        "id": "aud_wall_w",
+        "name": "Rear West Wall",
+        "minX": -5.7,
+        "maxX": -5.35,
+        "minZ": -4.25,
+        "maxZ": 4.85,
+        "type": "wall"
+      },
+      {
+        "id": "aud_wall_e",
+        "name": "Stage Back Wall",
+        "minX": 9.4,
+        "maxX": 9.8,
+        "minZ": -4.25,
+        "maxZ": 4.85,
+        "type": "wall"
+      },
+      {
+        "id": "aud_seating_block",
+        "name": "Auditorium Seating Tiers (Rows 1-8)",
+        "minX": -4.4,
+        "maxX": 2.6,
+        "minZ": -2.45,
+        "maxZ": 3.15,
+        "type": "furniture"
+      }
+    ],
+    "doorways": []
+  },
+  "clarificationQuestions": [],
+  "spatialGraph": {},
+  "elevationZones": [
+    {
+      "id": "stage_step_1",
+      "name": "Stage Step",
+      "minX": 4.05,
+      "maxX": 4.45,
+      "minZ": -4.0,
+      "maxZ": 4.5,
+      "floorY": 0.2
+    },
+    {
+      "id": "stage_deck",
+      "name": "Main Stage Deck",
+      "minX": 4.45,
+      "maxX": 9.55,
+      "minZ": -4.0,
+      "maxZ": 4.5,
+      "floorY": 0.41
+    },
+    {
+      "id": "tier_step_1",
+      "name": "Step 1",
+      "minX": 1.85,
+      "maxX": 2.75,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.08
+    },
+    {
+      "id": "tier_step_2",
+      "name": "Step 2",
+      "minX": 0.95,
+      "maxX": 1.85,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.16
+    },
+    {
+      "id": "tier_step_3",
+      "name": "Step 3",
+      "minX": 0.05,
+      "maxX": 0.95,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.26
+    },
+    {
+      "id": "tier_step_4",
+      "name": "Step 4",
+      "minX": -0.85,
+      "maxX": 0.05,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.36
+    },
+    {
+      "id": "tier_step_5",
+      "name": "Step 5",
+      "minX": -1.75,
+      "maxX": -0.85,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.46
+    },
+    {
+      "id": "tier_step_6",
+      "name": "Step 6",
+      "minX": -2.65,
+      "maxX": -1.75,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.56
+    },
+    {
+      "id": "tier_step_7",
+      "name": "Step 7",
+      "minX": -3.55,
+      "maxX": -2.65,
+      "minZ": -4.1,
+      "maxZ": 4.4,
+      "floorY": 0.66
+    },
+    {
+      "id": "tier_step_8",
+      "name": "Step 8 (Upper)",
+      "minX": -5.65,
+      "maxX": -3.55,
+      "minZ": -4.15,
+      "maxZ": 4.65,
+      "floorY": 0.8
+    }
+  ],
+  "seatingConfig": {
+    "stageTarget": {
+      "x": 5.6,
+      "y": 1.35,
+      "z": 0.3
+    },
+    "seatEyeOffset": 1.05,
+    "rows": [
+      {
+        "row": 1,
+        "label": "Row 1 (Front)",
+        "x": 2.25,
+        "floorY": 0.08
+      },
+      {
+        "row": 2,
+        "label": "Row 2",
+        "x": 1.4,
+        "floorY": 0.16
+      },
+      {
+        "row": 3,
+        "label": "Row 3",
+        "x": 0.5,
+        "floorY": 0.26
+      },
+      {
+        "row": 4,
+        "label": "Row 4 (Center)",
+        "x": -0.45,
+        "floorY": 0.36
+      },
+      {
+        "row": 5,
+        "label": "Row 5",
+        "x": -1.4,
+        "floorY": 0.46
+      },
+      {
+        "row": 6,
+        "label": "Row 6",
+        "x": -2.3,
+        "floorY": 0.56
+      },
+      {
+        "row": 7,
+        "label": "Row 7",
+        "x": -3.2,
+        "floorY": 0.66
+      },
+      {
+        "row": 8,
+        "label": "Row 8 (Rear)",
+        "x": -4.05,
+        "floorY": 0.76
+      }
+    ],
+    "seatsPerRow": 11,
+    "zStart": -2.15,
+    "zEnd": 2.75
+  }
+}

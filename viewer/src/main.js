@@ -12,6 +12,8 @@ import {
   DEFAULT_CLEARANCE,
   POI_APPROACH_POINTS,
   ENVIRONMENT_WALKABLE_BOUNDS,
+  getObstacles,
+  getWalkableBounds,
   isBlocked,
   isPointInAABB,
   snapToWalkable,
@@ -44,6 +46,9 @@ import { MinimapRenderer, MINIMAP_STAGES } from './ui/minimapRenderer.js';
 import { BlueprintModal } from './ui/blueprintModal.js';
 import { getFloorPlan } from './data/floorplans.js';
 import { createEnvironmentCollisionMesh, checkPlayerCollision, resolvePlayerCollision } from './navigation/voxelCollider.js';
+import { loadDynamicVenueBundle } from './data/venueLoader.js';
+import { MeasureTool } from './ui/measureTool.js';
+import { SpatialDoubtModal } from './ui/spatialDoubtModal.js';
 
 // ==========================================
 // 1. SCENE & CANVAS SETUP
@@ -88,6 +93,7 @@ renderer.domElement.style.position = 'fixed';
 renderer.domElement.style.top = '0';
 renderer.domElement.style.left = '0';
 renderer.domElement.style.zIndex = '0';
+renderer.domElement.style.touchAction = 'none';
 document.body.appendChild(renderer.domElement);
 
 // ==========================================
@@ -145,6 +151,153 @@ let targetRingTween = null;
 let currentNavSmoothPoints = [];
 let lastNavPathUpdateTime = 0;
 let currentFloorElevation = 0.0;
+let smoothedZoneFloorY = 0.0;
+let seatedState = { isSeated: false, row: 1, seat: 6, x: 0, eyeY: 1.6, z: 0, label: '' };
+
+function getFloorElevationAt(x, z, envKey = currentEnv) {
+  const zones = ENV_CONFIGS[envKey]?.elevationZones;
+  if (!Array.isArray(zones) || zones.length === 0) return 0.0;
+  let bestY = null;
+  for (let i = 0; i < zones.length; i++) {
+    const zone = zones[i];
+    if (x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ) {
+      if (bestY === null || zone.floorY > bestY) {
+        bestY = zone.floorY;
+      }
+    }
+  }
+  return bestY === null ? 0.0 : bestY;
+}
+
+function updateSeatingPanel(envKey = currentEnv) {
+  const panel = document.getElementById('seating-panel');
+  const rowSelect = document.getElementById('seat-row-select');
+  const colSelect = document.getElementById('seat-col-select');
+  const statusBadge = document.getElementById('seating-status-badge');
+  const btnStandUp = document.getElementById('btn-stand-up');
+  if (!panel || !rowSelect || !colSelect) return;
+
+  const seatingCfg = ENV_CONFIGS[envKey]?.seatingConfig;
+  if (!seatingCfg || !Array.isArray(seatingCfg.rows) || seatingCfg.rows.length === 0) {
+    panel.style.display = 'none';
+    seatedState.isSeated = false;
+    return;
+  }
+
+  rowSelect.innerHTML = seatingCfg.rows
+    .map((r) => `<option value="${r.row}">${r.label || `Row ${r.row}`}</option>`)
+    .join('');
+
+  const seatCount = Math.max(1, seatingCfg.seatsPerRow || 1);
+  colSelect.innerHTML = Array.from({ length: seatCount }, (_, idx) => {
+    const num = idx + 1;
+    const mid = Math.ceil(seatCount / 2);
+    const label = num === mid ? `Seat ${num} (Center)` : `Seat ${num}`;
+    return `<option value="${num}" ${num === mid ? 'selected' : ''}>${label}</option>`;
+  }).join('');
+
+  panel.style.display = 'flex';
+  seatedState.isSeated = false;
+  if (statusBadge) {
+    statusBadge.textContent = 'Standing';
+    statusBadge.classList.remove('is-seated');
+  }
+  if (btnStandUp) btnStandUp.style.display = 'none';
+}
+
+function sitInSeat(rowNum, seatNum) {
+  const seatingCfg = ENV_CONFIGS[currentEnv]?.seatingConfig;
+  if (!seatingCfg || !Array.isArray(seatingCfg.rows)) return;
+
+  const rowObj = seatingCfg.rows.find((r) => Number(r.row) === Number(rowNum)) || seatingCfg.rows[0];
+  if (!rowObj) return;
+
+  const seatCount = Math.max(1, seatingCfg.seatsPerRow || 1);
+  const clampedSeat = Math.max(1, Math.min(seatCount, Number(seatNum) || 1));
+  const zStart = seatingCfg.zStart ?? -2.0;
+  const zEnd = seatingCfg.zEnd ?? 2.0;
+  const t = seatCount > 1 ? (clampedSeat - 1) / (seatCount - 1) : 0.5;
+  const seatZ = zStart + t * (zEnd - zStart);
+  const zoneY = rowObj.floorY !== undefined ? rowObj.floorY : getFloorElevationAt(rowObj.x, seatZ);
+  const eyeOffset = seatingCfg.seatEyeOffset ?? 1.05;
+  const targetEyeY = currentFloorElevation + zoneY + eyeOffset;
+  const stageTarget = seatingCfg.stageTarget || { x: 5.5, y: 1.35, z: 0.3 };
+
+  if (typeof stopCinematicTour === 'function' && isTourActive) stopCinematicTour();
+  if (pointerControls.isLocked) pointerControls.unlock();
+  if (currentMode !== 'walk') {
+    currentMode = 'walk';
+    orbitControls.enabled = false;
+    if (modeLabel) modeLabel.textContent = 'WALK (1ST PERSON)';
+    if (btnWalk) btnWalk.classList.add('active');
+    if (btnDollhouse) btnDollhouse.classList.remove('active');
+  }
+
+  gsap.killTweensOf(camera.position);
+  isCameraTransitioning = true;
+  smoothVelocity.set(0, 0);
+  smoothedZoneFloorY = zoneY;
+  seatedState = {
+    isSeated: true,
+    row: rowObj.row,
+    seat: clampedSeat,
+    x: rowObj.x,
+    eyeY: targetEyeY,
+    z: seatZ,
+    label: `Row ${rowObj.row} · Seat ${clampedSeat}`
+  };
+
+  const statusBadge = document.getElementById('seating-status-badge');
+  const btnStandUp = document.getElementById('btn-stand-up');
+  if (statusBadge) {
+    statusBadge.textContent = `R${rowObj.row} · S${clampedSeat}`;
+    statusBadge.classList.add('is-seated');
+  }
+  if (btnStandUp) btnStandUp.style.display = 'inline-block';
+
+  const lookTarget = new THREE.Vector3(stageTarget.x, stageTarget.y + currentFloorElevation, stageTarget.z);
+  gsap.to(camera.position, {
+    x: rowObj.x,
+    y: targetEyeY,
+    z: seatZ,
+    duration: 1.15,
+    ease: 'power3.inOut',
+    onUpdate: () => {
+      camera.lookAt(lookTarget);
+    },
+    onComplete: () => {
+      camera.lookAt(lookTarget);
+      smoothVelocity.set(0, 0);
+      isCameraTransitioning = false;
+    }
+  });
+}
+
+function standUpFromSeat(stepToAisle = true) {
+  if (!seatedState.isSeated) return;
+  seatedState.isSeated = false;
+
+  const statusBadge = document.getElementById('seating-status-badge');
+  const btnStandUp = document.getElementById('btn-stand-up');
+  if (statusBadge) {
+    statusBadge.textContent = 'Standing';
+    statusBadge.classList.remove('is-seated');
+  }
+  if (btnStandUp) btnStandUp.style.display = 'none';
+
+  if (stepToAisle) {
+    let nextX = camera.position.x;
+    let nextZ = camera.position.z;
+    if (checkPlayerCollision(nextX, nextZ, currentEnv, true, 0.28)) {
+      const snapped = snapToWalkable({ x: nextX, z: nextZ }, currentEnv, DEFAULT_CLEARANCE);
+      nextX = snapped.x;
+      nextZ = snapped.z;
+    }
+    const zoneY = getFloorElevationAt(nextX, nextZ);
+    smoothedZoneFloorY = zoneY;
+    camera.position.set(nextX, currentFloorElevation + zoneY + getEnvEyeHeight(), nextZ);
+  }
+}
 
 // Proximity Warning & Developer Diagnostics State
 let devModeActive = false;
@@ -361,6 +514,10 @@ function flyToPoi(poi, duration = 1.6) {
   const playerRadius = 0.28;
   const approach = POI_APPROACH_POINTS[poi.id];
 
+  if (seatedState.isSeated) {
+    standUpFromSeat(false);
+  }
+
   let destX;
   let destZ;
   if (approach && !checkPlayerCollision(approach.x, approach.z, currentEnv, true, playerRadius)) {
@@ -374,7 +531,7 @@ function flyToPoi(poi, duration = 1.6) {
     destX = poiPos.x + approachVec.x * 1.6;
     destZ = poiPos.z + approachVec.z * 1.6;
 
-    const walkBounds = ENVIRONMENT_WALKABLE_BOUNDS[currentEnv];
+    const walkBounds = getWalkableBounds(currentEnv);
     if (walkBounds) {
       destX = Math.max(walkBounds.minX + 0.3, Math.min(walkBounds.maxX - 0.3, destX));
       destZ = Math.max(walkBounds.minZ + 0.3, Math.min(walkBounds.maxZ - 0.3, destZ));
@@ -388,8 +545,11 @@ function flyToPoi(poi, duration = 1.6) {
     }
   }
 
-  const destY = currentMode === 'dollhouse' ? 4.5 : eyeH + currentFloorElevation;
-  const targetLook = new THREE.Vector3(poiPos.x, eyeH * 0.9 + currentFloorElevation, poiPos.z);
+  const destFloorY = getFloorElevationAt(destX, destZ);
+  const poiFloorY = getFloorElevationAt(poiPos.x, poiPos.z);
+  smoothedZoneFloorY = destFloorY;
+  const destY = currentMode === 'dollhouse' ? 4.5 : eyeH + currentFloorElevation + destFloorY;
+  const targetLook = new THREE.Vector3(poiPos.x, eyeH * 0.9 + currentFloorElevation + poiFloorY, poiPos.z);
 
   gsap.to(camera.position, {
     x: destX,
@@ -427,8 +587,13 @@ function resetToSpawn() {
     if (btnDollhouse) btnDollhouse.classList.remove('active');
   }
 
+  if (seatedState.isSeated) {
+    standUpFromSeat(false);
+  }
+  const spawnFloorY = getFloorElevationAt(config.cameraPos.x, config.cameraPos.z);
+  smoothedZoneFloorY = spawnFloorY;
   const eyeH = getEnvEyeHeight();
-  camera.position.set(config.cameraPos.x, eyeH + currentFloorElevation, config.cameraPos.z);
+  camera.position.set(config.cameraPos.x, eyeH + currentFloorElevation + spawnFloorY, config.cameraPos.z);
   if (config.cameraLook) {
     camera.lookAt(config.cameraLook.x, config.cameraLook.y + currentFloorElevation, config.cameraLook.z);
   } else {
@@ -482,6 +647,14 @@ document.addEventListener('keydown', (event) => {
 
   // 3. Esc button to show the previous menu (Start / Pause Blocker)
   if (event.key === 'Escape' || code === 'Escape') {
+    if (typeof spatialDoubtModal !== 'undefined' && spatialDoubtModal.isOpen) {
+      spatialDoubtModal.close();
+      return;
+    }
+    if (typeof measureTool !== 'undefined' && measureTool.active) {
+      toggleMeasureMode();
+      return;
+    }
     if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
       document.activeElement.blur();
       return;
@@ -537,6 +710,20 @@ document.addEventListener('keydown', (event) => {
     toggleCollision();
     return;
   }
+  if (
+    (!event.ctrlKey && !event.metaKey && (code === 'KeyU' || key === 'u')) ||
+    (event.shiftKey && !event.ctrlKey && !event.metaKey && (code === 'KeyR' || key === 'r'))
+  ) {
+    if (typeof toggleMeasureMode === 'function') toggleMeasureMode();
+    return;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.shiftKey && (code === 'KeyQ' || key === 'q')) {
+    if (typeof spatialDoubtModal !== 'undefined') {
+      if (pointerControls.isLocked) pointerControls.unlock();
+      spatialDoubtModal.toggle(currentEnv);
+    }
+    return;
+  }
   if (!event.ctrlKey && !event.metaKey && !event.shiftKey && (code === 'KeyR' || key === 'r')) {
     resetToSpawn();
     return;
@@ -545,6 +732,11 @@ document.addEventListener('keydown', (event) => {
     if (helpModal) {
       helpModal.style.display = helpModal.style.display === 'none' ? 'flex' : 'none';
     }
+    return;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.shiftKey && (code === 'KeyV' || key === 'v')) {
+    event.preventDefault();
+    toggleDeveloperMode();
     return;
   }
   if ((event.ctrlKey || event.metaKey) && event.shiftKey && (code === 'KeyE' || key === 'e')) {
@@ -571,6 +763,10 @@ document.addEventListener('keydown', (event) => {
   }
 
   if (currentMode !== 'walk') return;
+
+  if (seatedState.isSeated && isMoveKey) {
+    standUpFromSeat(true);
+  }
 
   if (code === 'KeyW' || key === 'w' || code === 'ArrowUp' || key === 'arrowup') moveState.forward = true;
   if (code === 'KeyS' || key === 's' || code === 'ArrowDown' || key === 'arrowdown') moveState.backward = true;
@@ -637,7 +833,7 @@ let hasPointerMoved = false;
 let suppressNextClick = false;
 let suppressClickTimer = null;
 
-const UI_INTERACTIVE_SELECTOR = '#command-header, #header-bar, #waypoint-dock, #dock-container, #hud-right-stack, #minimap-container, #bottom-hud, #calib-drawer, #blueprint-modal, #poi-modal, #help-modal, #cinematic-banner, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select';
+const UI_INTERACTIVE_SELECTOR = '#command-header, #header-bar, #waypoint-dock, #dock-container, #hud-right-stack, #minimap-container, #bottom-hud, #calib-drawer, #blueprint-modal, #spatial-doubt-modal, #poi-modal, #help-modal, #cinematic-banner, #measure-hud, #scene-loader, #blocker, #doorway-toast, #doorway-portal-hud, #portal-fade-overlay, button, input, a, select';
 
 window.addEventListener('pointerdown', (e) => {
   if (currentMode !== 'walk') return;
@@ -1184,8 +1380,9 @@ function rebuildPois(envKey) {
 
   activePois.forEach((poi, index) => {
     const group = new THREE.Group();
-    const poiElevation = Math.max(0.85, poi.pos.y || 0.85);
-    group.position.set(poi.pos.x, poiElevation + currentFloorElevation, poi.pos.z);
+    const poiLocalFloor = getFloorElevationAt(poi.pos.x, poi.pos.z, envKey);
+    const beamHeight = Math.max(0.75, (poi.pos.y || 1.2) - poiLocalFloor);
+    group.position.set(poi.pos.x, poiLocalFloor + beamHeight + currentFloorElevation, poi.pos.z);
 
     // 1. Google Maps Billboard Canvas Sprite (High-Resolution & Calibrated Proportion)
     const pinCanvas = createGoogleMapsPinTexture(poi.title, poi.badge, poi.icon, `#${poi.color.toString(16).padStart(6, '0')}`);
@@ -1216,7 +1413,7 @@ function rebuildPois(envKey) {
     poiClickableMeshes.push(hitMesh);
 
     // 3. Vertical Light Beacon Guideline to Floor (X-Ray depthTest: false)
-    const beamGeo = new THREE.CylinderGeometry(0.018, 0.018, poiElevation, 8);
+    const beamGeo = new THREE.CylinderGeometry(0.018, 0.018, beamHeight, 8);
     const beamMat = new THREE.MeshBasicMaterial({
       color: poi.color,
       transparent: true,
@@ -1225,7 +1422,7 @@ function rebuildPois(envKey) {
       depthWrite: false
     });
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = -poiElevation / 2;
+    beam.position.y = -beamHeight / 2;
     beam.renderOrder = 9996;
     group.add(beam);
 
@@ -1241,11 +1438,11 @@ function rebuildPois(envKey) {
     });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = -poiElevation + 0.02;
+    ring.position.y = -beamHeight + 0.02;
     ring.renderOrder = 9995;
     group.add(ring);
 
-    group.userData = { poi, ring, beam, sprite: pinSprite, poiElevation, baseY: 0.05, index };
+    group.userData = { poi, ring, beam, poiElevation: beamHeight, poiLocalFloor, baseY: 0.05, sprite: pinSprite, index };
     // Visible by default
     group.visible = pinsVisible;
     scene.add(group);
@@ -1666,6 +1863,8 @@ function loadEnvironment(envKey, isInitial = false) {
   });
 
   // Reposition camera & level horizon
+  seatedState.isSeated = false;
+  smoothedZoneFloorY = getFloorElevationAt(config.cameraPos.x, config.cameraPos.z, canonicalEnv);
   camera.position.set(config.cameraPos.x, config.cameraPos.y, config.cameraPos.z);
   if (config.cameraLook) {
     camera.lookAt(config.cameraLook.x, config.cameraLook.y, config.cameraLook.z);
@@ -1682,7 +1881,8 @@ function loadEnvironment(envKey, isInitial = false) {
     });
     activeCollisionMesh = null;
   }
-  activeCollisionMesh = createEnvironmentCollisionMesh(canonicalEnv);
+  activeCollisionMesh = createEnvironmentCollisionMesh(canonicalEnv, config?.elevationZones || []);
+  activeCollisionMesh.visible = devModeActive;
   scene.add(activeCollisionMesh);
   rebuildProximityHighlights(canonicalEnv);
 
@@ -1696,6 +1896,9 @@ function loadEnvironment(envKey, isInitial = false) {
   }
   if (typeof updateDockWaypoints === 'function') {
     updateDockWaypoints(canonicalEnv);
+  }
+  if (typeof updateSeatingPanel === 'function') {
+    updateSeatingPanel(canonicalEnv);
   }
 }
 
@@ -1711,16 +1914,80 @@ document.querySelectorAll('.env-btn').forEach((btn) => {
   });
 });
 
-// Initial Environment Load (Starts with Apartment twin by default, supports URL query param override)
+// Initial Environment Load (Defaults to Namma Auditorium Final; supports ?venue= and /v/<slug> override)
 const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const pathMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/v\/([^/]+)\/?$/) : null;
+const venueParam = (urlParams ? urlParams.get('venue') : null) || (pathMatch ? decodeURIComponent(pathMatch[1]) : null);
 const envParam = urlParams ? (urlParams.get('env') || urlParams.get('scene') || urlParams.get('model')) : null;
 let initialEnv = 'apartment';
-if (envParam) {
-  if (Object.hasOwn(ENV_CONFIGS, envParam)) {
-    initialEnv = envParam;
-  }
+if (envParam && Object.hasOwn(ENV_CONFIGS, envParam)) {
+  initialEnv = envParam;
 }
-loadEnvironment(initialEnv, true);
+const targetVenueSlug = venueParam || (!envParam ? 'namma_auditorium_final' : null);
+if (targetVenueSlug) {
+  loadDynamicVenueBundle(targetVenueSlug, { ENV_CONFIGS, ENV_POIS })
+    .then((cfg) => {
+      if (cfg.clarificationQuestions?.length && typeof spatialDoubtModal !== 'undefined') {
+        spatialDoubtModal.setQuestions(cfg.id, cfg.clarificationQuestions);
+      }
+      const switcher = document.querySelector('.env-switcher');
+      if (switcher && !switcher.querySelector(`[data-env="${cfg.id}"]`)) {
+        const btn = document.createElement('button');
+        btn.id = `btn-env-${cfg.id}`;
+        btn.className = 'env-btn';
+        btn.dataset.env = cfg.id;
+        btn.textContent = cfg.name;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (currentEnv !== cfg.id) loadEnvironment(cfg.id);
+        });
+        switcher.appendChild(btn);
+      }
+      loadEnvironment(cfg.id, true);
+    })
+    .catch((err) => {
+      console.warn('[VenueLoader] Falling back to default twin:', err);
+      loadEnvironment(initialEnv, true);
+    });
+} else {
+  loadEnvironment(initialEnv, true);
+}
+
+// Mobile Dock Collapse Toggle & Touch Walk D-Pad Controls
+const btnMobileDock = document.getElementById('btn-mobile-dock');
+const waypointDockEl = document.getElementById('waypoint-dock');
+if (btnMobileDock && waypointDockEl) {
+  btnMobileDock.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const collapsed = waypointDockEl.classList.toggle('mobile-collapsed');
+    btnMobileDock.textContent = collapsed ? 'Show' : 'Hide';
+  });
+}
+
+document.querySelectorAll('#mobile-dpad .dpad-btn').forEach((btn) => {
+  const dir = btn.dataset.dir;
+  if (!dir) return;
+  const setMove = (active) => {
+    if (active && currentMode === 'walk' && seatedState.isSeated) {
+      standUpFromSeat(true);
+    }
+    if (dir in moveState) {
+      moveState[dir] = active;
+    }
+    btn.classList.toggle('pressed', active);
+  };
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMove(true);
+  });
+  btn.addEventListener('pointerup', (e) => {
+    e.stopPropagation();
+    setMove(false);
+  });
+  btn.addEventListener('pointerleave', () => setMove(false));
+  btn.addEventListener('pointercancel', () => setMove(false));
+});
 
 
 // ==========================================
@@ -1765,11 +2032,16 @@ function syncNavigationToFloorElevation(floorY) {
   // 2. Re-elevate walking arrow
   if (navWalkingArrow) {
     if (navWalkingArrow.userData) navWalkingArrow.userData.floorY = floorY;
-    navWalkingArrow.position.y = floorY + 0.06;
+    const arrowZoneY = typeof navWalkingArrow.userData?.getFloorElevation === 'function'
+      ? navWalkingArrow.userData.getFloorElevation(navWalkingArrow.position.x, navWalkingArrow.position.z)
+      : 0.0;
+    navWalkingArrow.position.y = floorY + arrowZoneY + 0.06;
   }
 
   // 3. Re-elevate target ring
-  if (targetPulsingRing) {
+  if (targetPulsingRing && activeTargetPoi) {
+    targetPulsingRing.position.y = floorY + getFloorElevationAt(activeTargetPoi.pos.x, activeTargetPoi.pos.z) + 0.046;
+  } else if (targetPulsingRing) {
     targetPulsingRing.position.y = floorY + 0.046;
   }
 
@@ -1778,7 +2050,8 @@ function syncNavigationToFloorElevation(floorY) {
     const poi = g.userData?.poi;
     if (!poi) return;
     const baseElevation = g.userData?.poiElevation || poi.pos.y || 1.35;
-    g.position.y = baseElevation + floorY;
+    const poiLocalFloor = g.userData?.poiLocalFloor ?? getFloorElevationAt(poi.pos.x, poi.pos.z);
+    g.position.y = baseElevation + poiLocalFloor + floorY;
 
     const ring = g.userData?.ring;
     if (ring) {
@@ -1789,6 +2062,43 @@ function syncNavigationToFloorElevation(floorY) {
       const beamHeight = Math.max(0.2, baseElevation);
       beam.scale.set(1, beamHeight / baseElevation, 1);
       beam.position.y = -beamHeight / 2;
+    }
+  });
+}
+
+// Interactive Auditorium Seating Panel Bindings
+const btnSitSeat = document.getElementById('btn-sit-seat');
+const btnStandUp = document.getElementById('btn-stand-up');
+const seatRowSelect = document.getElementById('seat-row-select');
+const seatColSelect = document.getElementById('seat-col-select');
+
+if (btnSitSeat) {
+  btnSitSeat.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const r = Number(seatRowSelect?.value || 1);
+    const s = Number(seatColSelect?.value || 6);
+    sitInSeat(r, s);
+  });
+}
+if (btnStandUp) {
+  btnStandUp.addEventListener('click', (e) => {
+    e.stopPropagation();
+    standUpFromSeat(true);
+  });
+}
+if (seatRowSelect) {
+  seatRowSelect.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (seatedState.isSeated) {
+      sitInSeat(Number(seatRowSelect.value), Number(seatColSelect?.value || 6));
+    }
+  });
+}
+if (seatColSelect) {
+  seatColSelect.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (seatedState.isSeated) {
+      sitInSeat(Number(seatRowSelect?.value || 1), Number(seatColSelect.value));
     }
   });
 }
@@ -1873,7 +2183,7 @@ function rebuildProximityHighlights(envKey) {
   proximityHighlightGroup = new THREE.Group();
   proximityHighlightGroup.name = 'proximity_highlights';
 
-  const obstacles = ENV_OBSTACLES[envKey] || [];
+  const obstacles = getObstacles(envKey);
   obstacles.forEach((obs) => {
     let geo;
     if (obs.radius) {
@@ -1935,8 +2245,15 @@ function showDoorwayUnlockToast(doorwayName) {
 
 function toggleDeveloperMode() {
   devModeActive = !devModeActive;
-  const status = devModeActive ? 'ACTIVE (Wireframes Visible)' : 'STANDBY (Hidden)';
-  showDoorwayUnlockToast(`DEV DIAGNOSTICS: ${status}`);
+  if (activeCollisionMesh) {
+    activeCollisionMesh.visible = devModeActive;
+  }
+  const btnVoxelMesh = document.getElementById('btn-voxel-mesh');
+  const voxelBtnText = document.getElementById('voxel-btn-text');
+  if (btnVoxelMesh) btnVoxelMesh.classList.toggle('active', devModeActive);
+  if (voxelBtnText) voxelBtnText.textContent = devModeActive ? 'Voxel Mesh: ON' : 'Voxel Mesh';
+  const status = devModeActive ? 'ACTIVE (Collision & Voxel Mesh Visible)' : 'STANDBY (Hidden)';
+  showDoorwayUnlockToast(`SPATIAL MESH: ${status}`);
 }
 
 // ==========================================
@@ -2080,19 +2397,23 @@ function updateNavigationPath() {
     return;
   }
 
-  const start = new THREE.Vector3(camera.position.x, 0.04, camera.position.z);
+  const startPos = seatedState.isSeated
+    ? snapToWalkable({ x: camera.position.x, z: camera.position.z }, currentEnv, DEFAULT_CLEARANCE)
+    : { x: camera.position.x, z: camera.position.z };
+  const start = new THREE.Vector3(startPos.x, 0.04, startPos.z);
   const approach = POI_APPROACH_POINTS[activeTargetPoi.id];
   const target = approach
     ? new THREE.Vector3(approach.x, 0.04, approach.z)
     : new THREE.Vector3(activeTargetPoi.pos.x, 0.04, activeTargetPoi.pos.z);
-  const obstacles = ENV_OBSTACLES[currentEnv] || [];
+  const obstacles = getObstacles(currentEnv);
 
-  const roomBound = ENVIRONMENT_WALKABLE_BOUNDS[currentEnv] || ((ROOM_SIZE / 2) - 0.5);
+  const roomBound = getWalkableBounds(currentEnv) || ((ROOM_SIZE / 2) - 0.5);
   currentNavSmoothPoints = findAStarPath(start, target, obstacles, roomBound, 0.25);
 
   if (currentNavSmoothPoints.length < 2) return;
 
-  const ribbonGeo = createRibbonGeometry(currentNavSmoothPoints, 0.32, 0.025);
+  const floorFn = (x, z) => getFloorElevationAt(x, z, currentEnv);
+  const ribbonGeo = createRibbonGeometry(currentNavSmoothPoints, 0.32, 0.025, floorFn);
   const texture = getRibbonTexture(activeTargetPoi.color || 0x10b981);
 
   const ribbonMat = new THREE.MeshBasicMaterial({
@@ -2106,8 +2427,9 @@ function updateNavigationPath() {
   const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
   ribbonMesh.renderOrder = 9990;
 
-  // Extra sharp white laser core line hovering slightly above ribbon
-  const coreLineGeo = new THREE.BufferGeometry().setFromPoints(currentNavSmoothPoints);
+  // Extra sharp white laser core line hugging stepped aisles & stage elevation
+  const corePoints = currentNavSmoothPoints.map((pt) => new THREE.Vector3(pt.x, floorFn(pt.x, pt.z) + 0.035, pt.z));
+  const coreLineGeo = new THREE.BufferGeometry().setFromPoints(corePoints);
   const coreLineMat = new THREE.LineBasicMaterial({
     color: 0xffffff,
     transparent: true,
@@ -2116,7 +2438,6 @@ function updateNavigationPath() {
     depthWrite: false
   });
   const coreLine = new THREE.Line(coreLineGeo, coreLineMat);
-  coreLine.position.y = 0.035;
   coreLine.renderOrder = 9991;
 
   const pathGroup = new THREE.Group();
@@ -2128,29 +2449,38 @@ function updateNavigationPath() {
   navPathLine = pathGroup;
   scene.add(navPathLine);
 
+  const targetFloorY = floorFn(activeTargetPoi.pos.x, activeTargetPoi.pos.z);
+
   // Destination concentric pulsing target ring (create only if not already active for this target)
   if (!targetPulsingRing) {
     const ringRes = createTargetRing(activeTargetPoi.pos, activeTargetPoi.color || 0x10b981);
     if (ringRes) {
       targetPulsingRing = ringRes.group || ringRes;
       targetRingTween = ringRes.tween || null;
-      targetPulsingRing.position.y = currentFloorElevation + 0.046;
+      targetPulsingRing.position.y = currentFloorElevation + targetFloorY + 0.046;
       scene.add(targetPulsingRing);
     }
   } else {
-    targetPulsingRing.position.set(activeTargetPoi.pos.x, currentFloorElevation + 0.046, activeTargetPoi.pos.z);
+    targetPulsingRing.position.set(activeTargetPoi.pos.x, currentFloorElevation + targetFloorY + 0.046, activeTargetPoi.pos.z);
   }
 
   // 3D Walking Arrow: Keep instance alive so it continuously guides user ahead!
+  const startArrowFloorY = floorFn(currentNavSmoothPoints[0].x, currentNavSmoothPoints[0].z);
   if (!navWalkingArrow) {
     navWalkingArrow = createWalkingArrow(activeTargetPoi.color || 0x10b981);
     if (navWalkingArrow) {
-      if (navWalkingArrow.userData) navWalkingArrow.userData.floorY = currentFloorElevation;
-      navWalkingArrow.position.set(currentNavSmoothPoints[0].x, currentFloorElevation + 0.06, currentNavSmoothPoints[0].z);
+      if (navWalkingArrow.userData) {
+        navWalkingArrow.userData.floorY = currentFloorElevation;
+        navWalkingArrow.userData.getFloorElevation = floorFn;
+      }
+      navWalkingArrow.position.set(currentNavSmoothPoints[0].x, currentFloorElevation + startArrowFloorY + 0.06, currentNavSmoothPoints[0].z);
       scene.add(navWalkingArrow);
     }
   } else {
-    if (navWalkingArrow.userData) navWalkingArrow.userData.floorY = currentFloorElevation;
+    if (navWalkingArrow.userData) {
+      navWalkingArrow.userData.floorY = currentFloorElevation;
+      navWalkingArrow.userData.getFloorElevation = floorFn;
+    }
   }
 
   // Update Route Metrics HUD
@@ -2487,6 +2817,76 @@ if (btnPoiTeleport) {
 // Raycaster for Clicking 3D Pins in World (Active when pins are visible)
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
+const measureTool = new MeasureTool(scene);
+const spatialDoubtModal = new SpatialDoubtModal(() => ({
+  envKey: currentEnv,
+  ENV_CONFIGS,
+  splatViewer,
+  camera,
+  onObstaclesChanged: () => {
+    if (typeof updateNavigationPath === 'function' && activeTargetPoi) {
+      updateNavigationPath();
+    }
+  }
+}));
+const btnDoubts = document.getElementById('btn-doubts');
+if (btnDoubts) {
+  btnDoubts.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pointerControls.isLocked) pointerControls.unlock();
+    spatialDoubtModal.toggle(currentEnv);
+  });
+}
+
+const btnVoxelMesh = document.getElementById('btn-voxel-mesh');
+if (btnVoxelMesh) {
+  btnVoxelMesh.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDeveloperMode();
+  });
+}
+const btnMeasure = document.getElementById('btn-measure');
+const measureHud = document.getElementById('measure-hud');
+const measureReadout = document.getElementById('measure-readout');
+const measureSub = document.getElementById('measure-sub');
+const btnMeasureClear = document.getElementById('btn-measure-clear');
+
+function syncMeasureUI(state) {
+  if (btnMeasure) btnMeasure.classList.toggle('active', state.active);
+  if (measureHud) measureHud.style.display = state.active ? 'flex' : 'none';
+  if (!measureReadout || !measureSub) return;
+  if (state.metrics) {
+    measureReadout.textContent = `Distance: ${state.metrics.formattedTotal}`;
+    measureSub.textContent = `${state.metrics.formattedBreakdown} • Click to start new measurement`;
+  } else if (state.pointCount === 1) {
+    measureReadout.textContent = 'Point A set — click Point B to measure';
+    measureSub.textContent = 'Press U or Esc to exit';
+  } else {
+    measureReadout.textContent = 'Click Point A & Point B in 3D space…';
+    measureSub.textContent = 'Snaps to 3D Gaussian splats or floor (Y=0)';
+  }
+}
+
+measureTool.onChange = syncMeasureUI;
+
+function toggleMeasureMode() {
+  const next = measureTool.toggle();
+  if (next && pointerControls.isLocked) pointerControls.unlock();
+  document.body.style.cursor = next ? 'crosshair' : (currentMode === 'walk' ? 'grab' : 'default');
+}
+
+if (btnMeasure) {
+  btnMeasure.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMeasureMode();
+  });
+}
+if (btnMeasureClear) {
+  btnMeasureClear.addEventListener('click', (e) => {
+    e.stopPropagation();
+    measureTool.clear();
+  });
+}
 
 window.addEventListener('click', (event) => {
   if (pointerControls.isLocked) return;
@@ -2504,6 +2904,11 @@ window.addEventListener('click', (event) => {
   // Don't re-lock if user clicked inside floating UI panels, header, dock, minimap or modals
   const isUI = event.target?.closest ? event.target.closest(UI_INTERACTIVE_SELECTOR) : null;
   if (isUI) return;
+
+  if (measureTool.active) {
+    measureTool.pickAtScreen(event.clientX, event.clientY, camera, splatViewer, currentFloorElevation);
+    return;
+  }
 
   mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
@@ -2898,6 +3303,11 @@ function animate() {
     // Dynamic FOV for sweeping drone cinematography
     camera.fov += (72 - camera.fov) * (1 - Math.exp(-6 * delta));
     camera.updateProjectionMatrix();
+  } else if (currentMode === 'walk' && !isCameraTransitioning && seatedState.isSeated) {
+    smoothVelocity.set(0, 0);
+    camera.position.y += (seatedState.eyeY - camera.position.y) * Math.min(1, delta * 12);
+    camera.fov += (62 - camera.fov) * (1 - Math.exp(-8 * delta));
+    camera.updateProjectionMatrix();
   } else if (currentMode === 'walk' && !isCameraTransitioning) {
     const isMoving = moveState.forward || moveState.backward || moveState.left || moveState.right;
     const currentSpeed = moveState.sprint ? 6.8 : walkSpeed;
@@ -2965,17 +3375,19 @@ function animate() {
       smoothVelocity.x = colRes.vx * _moveRight.x + colRes.vz * _moveRight.z;
     }
 
-    // Natural head-bobbing when moving with per-environment calibrated eye height
-    const targetEyeHeight = getEnvEyeHeight() + currentFloorElevation;
+    // Smooth stepped floor / stair climbing with subtle head-bobbing
+    const zoneFloorY = getFloorElevationAt(camera.position.x, camera.position.z);
+    smoothedZoneFloorY += (zoneFloorY - smoothedZoneFloorY) * (1 - Math.exp(-14 * delta));
+    const targetEyeHeight = getEnvEyeHeight() + currentFloorElevation + smoothedZoneFloorY;
     const activeSpeed = Math.hypot(smoothVelocity.x, smoothVelocity.y);
+    let bobOffset = 0;
     if (activeSpeed > 0.2) {
       const bobFreq = moveState.sprint ? 13 : 9;
       bobTimer += delta * bobFreq;
       const bobAmp = moveState.sprint ? 0.04 : 0.022;
-      camera.position.y = targetEyeHeight + Math.sin(bobTimer) * bobAmp;
-    } else {
-      camera.position.y += (targetEyeHeight - camera.position.y) * 0.15;
+      bobOffset = Math.sin(bobTimer) * bobAmp;
     }
+    camera.position.y += (targetEyeHeight + bobOffset - camera.position.y) * Math.min(1, delta * 14);
 
     // Dynamic FOV Warp (75° base, 83° sprint warp speed)
     const targetFOV = (moveState.sprint && isMoving) ? 70 : 62;
@@ -2983,7 +3395,7 @@ function animate() {
     camera.updateProjectionMatrix();
 
     // Boundary constraints per environment (guarantees player stays within calibrated room limits)
-    const activeWalkBounds = ENVIRONMENT_WALKABLE_BOUNDS[currentEnv] || {
+    const activeWalkBounds = getWalkableBounds(currentEnv) || {
       minX: -(ROOM_SIZE / 2) + 0.5,
       maxX: (ROOM_SIZE / 2) - 0.5,
       minZ: -(ROOM_SIZE / 2) + 0.5,
@@ -2996,7 +3408,15 @@ function animate() {
   }
 
   // Update Telemetry Display
-  if (coordsLabel) coordsLabel.textContent = `X: ${camera.position.x.toFixed(1)}, Z: ${camera.position.z.toFixed(1)}`;
+  if (coordsLabel) {
+    if (seatedState.isSeated) {
+      coordsLabel.textContent = `Seat R${seatedState.row}·S${seatedState.seat} • +${smoothedZoneFloorY.toFixed(2)}m`;
+    } else if (Math.abs(smoothedZoneFloorY) > 0.02) {
+      coordsLabel.textContent = `X: ${camera.position.x.toFixed(1)}, Z: ${camera.position.z.toFixed(1)} • Y: +${smoothedZoneFloorY.toFixed(2)}m`;
+    } else {
+      coordsLabel.textContent = `X: ${camera.position.x.toFixed(1)}, Z: ${camera.position.z.toFixed(1)}`;
+    }
+  }
   if (headingLabel) {
     const dir = new THREE.Vector3();
     camera.getWorldDirection(dir);
@@ -3030,7 +3450,6 @@ function animate() {
   if (splatViewer && splatViewer.update) {
     splatViewer.update();
   }
-
   renderer.render(scene, camera);
 }
 

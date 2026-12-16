@@ -2483,15 +2483,24 @@ body {
   #command-header {
     height: 46px;
     padding: 0 8px;
+    gap: 6px;
   }
 
+  .header-left {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .header-right {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .env-switcher,
+  .status-pill,
+  .techfest-badge,
   .badge-os {
     display: none;
-  }
-
-  .env-btn {
-    padding: 3px 8px;
-    font-size: 10px;
   }
 
   .utility-btn.collision-btn {
@@ -2502,8 +2511,13 @@ body {
     display: none;
   }
 
-  .utility-btn:not(#btn-fullscreen):not(#btn-tour):not(#btn-collision) {
+  .utility-btn:not(#btn-fullscreen):not(#btn-tour):not(#btn-collision):not(#btn-voxel-mesh) {
     display: none;
+  }
+
+  .ar-nav-btn {
+    padding: 0 9px !important;
+    font-size: 10.5px !important;
   }
 
   .hud-helper-pill {
@@ -2530,5 +2544,411 @@ body {
 
   #waypoint-dock {
     max-width: calc(100% - 24px);
+    max-height: 46vh;
+  }
+
+  #waypoint-dock.mobile-collapsed .maps-search-bar,
+  #waypoint-dock.mobile-collapsed .waypoint-list,
+  #waypoint-dock.mobile-collapsed .seating-panel,
+  #waypoint-dock.mobile-collapsed #active-route-banner {
+    display: none !important;
+  }
+}
+
+/* 3D Metric Tape Measure HUD */
+.utility-btn.measure-btn {
+  width: auto;
+  border-radius: var(--radius-full);
+  padding: 0 13px;
+  gap: 6px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(37, 99, 235, 0.18));
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.utility-btn.measure-btn:hover {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(37, 99, 235, 0.32));
+  border-color: rgba(56, 189, 248, 0.7);
+  color: #ffffff;
+}
+
+.utility-btn.measure-btn.active {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(16, 185, 129, 0.65);
+  color: #6ee7b7;
+}
+
+#measure-hud {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 9999px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.measure-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  padding: 3px 8px;
+  border-radius: 9999px;
+}
+
+.measure-readout {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.measure-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.measure-clear-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* Interactive Auditorium Seat Selector */
+.seating-panel {
+  background: rgba(12, 16, 26, 0.90);
+  border: 1px solid rgba(56, 189, 248, 0.30);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  backdrop-filter: var(--blur-hud);
+  -webkit-backdrop-filter: var(--blur-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seating-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.seating-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: #38bdf8;
+}
+
+.seating-status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 9999px;
+}
+
+.seating-status.is-seated {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.seating-controls-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+}
+
+.seat-select-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.seat-select-wrap select {
+  background: rgba(15, 23, 42, 0.95);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.seating-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-seat-primary {
+  flex: 1;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.btn-seat-primary:hover {
+  filter: brightness(1.1);
+}
+
+.btn-seat-secondary {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* On-Site AR Navigation Overlay */
+.ar-nav-btn {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #34d399 !important;
+}
+
+.ar-nav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+#ar-camera-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+#ar-three-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ar-top-bar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.85), transparent);
+}
+
+.ar-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ar-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+}
+
+.ar-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f8fafc;
+}
+
+.ar-status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.ar-close-btn {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ar-direction-card {
+  position: relative;
+  z-index: 4;
+  margin: 0 auto;
+  background: rgba(2, 6, 23, 0.82);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  border-radius: 16px;
+  padding: 12px 22px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+
+.ar-turn-label {
+  font-size: 18px;
+  font-weight: 800;
+  color: #34d399;
+}
+
+.ar-dist-label {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.ar-bottom-panel {
+  position: relative;
+  z-index: 4;
+  margin: 0 auto 20px;
+  width: min(92vw, 480px);
+  background: rgba(12, 16, 26, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 14px 16px;
+  backdrop-filter: blur(14px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.ar-field select {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.ar-btn-row {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.ar-action-btn {
+  flex: 1;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ar-action-btn.secondary {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+
+/* Mobile Dock Toggle & Touch Walk D-Pad */
+.mobile-only-btn {
+  display: none;
+}
+
+.mobile-dpad {
+  display: none;
+  position: fixed;
+  left: 14px;
+  bottom: 74px;
+  z-index: 25;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+  touch-action: none;
+}
+
+.dpad-mid-row {
+  display: flex;
+  gap: 6px;
+}
+
+.dpad-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(12, 16, 26, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #e2e8f0;
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  touch-action: none;
+}
+
+.dpad-btn:active,
+.dpad-btn.pressed {
+  background: rgba(56, 189, 248, 0.38);
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .mobile-only-btn {
+    display: inline-block;
+  }
+  .mobile-dpad {
+    display: flex;
   }
 }

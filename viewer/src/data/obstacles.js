@@ -122,7 +122,7 @@ export const ROOM_BOUNDARIES = Object.freeze({
  * @returns {boolean}
  */
 export function isInOpenDoorway(x, z, envKey = 'studio') {
-  const shell = ROOM_BOUNDARIES[envKey];
+  const shell = getRoomBoundary(envKey);
   if (!shell || !shell.doorways) return false;
   for (let i = 0; i < shell.doorways.length; i++) {
     const d = shell.doorways[i];
@@ -142,7 +142,7 @@ export function isInOpenDoorway(x, z, envKey = 'studio') {
  * @returns {Object|null}
  */
 export function getNearbyDoorway(x, z, envKey = 'studio', threshold = 1.5) {
-  const shell = ROOM_BOUNDARIES[envKey];
+  const shell = getRoomBoundary(envKey);
   if (!shell || !shell.doorways) return null;
   for (let i = 0; i < shell.doorways.length; i++) {
     const d = shell.doorways[i];
@@ -908,7 +908,7 @@ export function isBlocked(x, z, envOrObstacles, margin = DEFAULT_CLEARANCE) {
 
   const obstacles = Array.isArray(envOrObstacles)
     ? envOrObstacles
-    : (ENV_OBSTACLES[envOrObstacles] || []);
+    : getObstacles(envOrObstacles);
 
   for (let i = 0; i < obstacles.length; i++) {
     const o = obstacles[i];
@@ -987,4 +987,29 @@ export function getApproachPoint(poiOrId, env = 'studio') {
     return snapToWalkable({ x: poiOrId.pos.x, z: poiOrId.pos.z }, env, DEFAULT_CLEARANCE);
   }
   return { x: 0, z: 0 };
+}
+
+// ==========================================
+// 🔄 DYNAMIC ROUND 3 VENUE REGISTRY
+// ==========================================
+const dynamicObstacles = {};
+const dynamicRoomBoundaries = {};
+const dynamicWalkableBounds = {};
+
+export function registerDynamicVenueObstacles(envKey, { obstacles = [], roomBoundary = null, walkableBounds = null } = {}) {
+  dynamicObstacles[envKey] = obstacles;
+  if (roomBoundary) dynamicRoomBoundaries[envKey] = roomBoundary;
+  if (walkableBounds) dynamicWalkableBounds[envKey] = walkableBounds;
+}
+
+export function getObstacles(envKey) {
+  return ENV_OBSTACLES[envKey] || dynamicObstacles[envKey] || [];
+}
+
+export function getRoomBoundary(envKey) {
+  return ROOM_BOUNDARIES[envKey] || dynamicRoomBoundaries[envKey] || null;
+}
+
+export function getWalkableBounds(envKey) {
+  return ENVIRONMENT_WALKABLE_BOUNDS[envKey] || dynamicWalkableBounds[envKey] || null;
 }

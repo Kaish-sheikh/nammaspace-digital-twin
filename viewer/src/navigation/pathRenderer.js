@@ -105,7 +105,7 @@ export function getRibbonTexture(colorVal = 0x10b981) {
  * @param {number} [elevation=RIBBON_ELEVATION]
  * @returns {THREE.BufferGeometry}
  */
-export function createRibbonGeometry(points, width = RIBBON_WIDTH, elevation = RIBBON_ELEVATION) {
+export function createRibbonGeometry(points, width = RIBBON_WIDTH, elevation = RIBBON_ELEVATION, getElevationFn = null) {
   const numPoints = points.length;
   if (numPoints < 2) return new THREE.BufferGeometry();
 
@@ -139,10 +139,13 @@ export function createRibbonGeometry(points, width = RIBBON_WIDTH, elevation = R
         : Math.hypot(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z);
     }
 
+    const localFloorY = typeof getElevationFn === 'function' ? getElevationFn(current.x, current.z) : 0;
+    const vertY = elevation + localFloorY;
+
     // Left vertex
     vertices.push(
       current.x + norm.x * halfWidth,
-      elevation,
+      vertY,
       current.z + norm.z * halfWidth
     );
     uvs.push(accumulatedDist * 1.5, 0);
@@ -150,7 +153,7 @@ export function createRibbonGeometry(points, width = RIBBON_WIDTH, elevation = R
     // Right vertex
     vertices.push(
       current.x - norm.x * halfWidth,
-      elevation,
+      vertY,
       current.z - norm.z * halfWidth
     );
     uvs.push(accumulatedDist * 1.5, 1);
@@ -539,11 +542,14 @@ export function updatePathAnimation(navPathGroup, targetRingGroup, delta, player
     walkingArrowGroup.position.x = targetX;
     walkingArrowGroup.position.z = targetZ;
 
-    // Floor-calibrated vertical hover (stays right on top of calibrated floor):
+    // Floor-calibrated vertical hover (stays right on top of calibrated floor & stepped tiers):
     const floorY = (walkingArrowGroup.userData && walkingArrowGroup.userData.floorY !== undefined)
       ? walkingArrowGroup.userData.floorY
       : 0.0;
-    walkingArrowGroup.position.y = floorY + 0.06 + Math.sin(Date.now() * 0.006) * 0.008;
+    const zoneFloorY = typeof walkingArrowGroup.userData?.getFloorElevation === 'function'
+      ? walkingArrowGroup.userData.getFloorElevation(targetX, targetZ)
+      : 0.0;
+    walkingArrowGroup.position.y = floorY + zoneFloorY + 0.06 + Math.sin(Date.now() * 0.006) * 0.008;
 
     // 5. Orient arrow strictly FORWARD along the path tangent towards destination
     if (Math.hypot(dx, dz) > 0.005) {

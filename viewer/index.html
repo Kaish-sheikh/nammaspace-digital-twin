@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>NammaSpace — Spatial Digital Twin | IIT Bombay Techfest</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1120'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2338bdf8' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2338bdf8'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,18 +31,11 @@
           <span class="status-dot"></span>
           <span class="status-text" id="status-fps">60 FPS</span>
           <span class="status-divider">•</span>
-          <span class="status-fidelity" id="status-fidelity">3.05M Splats • Photorealistic 3DGS</span>
+          <span class="status-fidelity" id="status-fidelity">2.99M Splats • Metric 1:1 3DGS</span>
         </div>
 
-        <!-- Multi-Environment Showcase Switcher -->
-        <div class="env-switcher">
-          <button id="btn-env-myfloor" class="env-btn" data-env="myfloor" title="Full Floor 3D Gaussian Splat Digital Twin">
-            My Floor (3.05M)
-          </button>
-          <button id="btn-env-apartment" class="env-btn active" data-env="apartment" title="Apartment 3D Gaussian Splat Digital Twin">
-            Apartment (2.98M)
-          </button>
-        </div>
+        <!-- Active Auditorium Venue Badge -->
+        <div class="env-switcher"></div>
       </div>
 
 
@@ -80,6 +73,14 @@
       <button id="btn-stop-tour" class="cinema-stop-btn" title="Exit Cinematic Tour">✕ Exit Tour</button>
     </div>
 
+    <!-- Live 3D Metric Tape Measure HUD -->
+    <div id="measure-hud" style="display: none;">
+      <div class="measure-badge">3D RULER ACTIVE</div>
+      <div class="measure-readout" id="measure-readout">Click Point A &amp; Point B in 3D space…</div>
+      <div class="measure-sub" id="measure-sub">Press U / Esc to exit</div>
+      <button id="btn-measure-clear" class="measure-clear-btn" title="Reset Ruler Points">Clear</button>
+    </div>
+
     <!-- Left Floating Waypoint Navigation Dock -->
     <aside id="waypoint-dock">
       <div class="dock-header">
@@ -89,6 +90,7 @@
         </div>
         <div class="dock-actions">
           <button id="btn-toggle-pins" class="btn-dock-toggle" title="Show or Hide 3D Landmark Markers">Pins: OFF</button>
+          <button id="btn-mobile-dock" class="btn-dock-toggle mobile-only-btn" title="Collapse or Expand Maps & Seats">Hide</button>
         </div>
       </div>
 
@@ -132,6 +134,28 @@
             </div>
           </div>
         </button>
+      </div>
+
+      <!-- Auditorium / Venue Interactive Seat Selector -->
+      <div id="seating-panel" class="seating-panel" style="display: none;">
+        <div class="seating-header">
+          <span class="seating-title">SEAT VIEW INSPECTOR</span>
+          <span class="seating-status" id="seating-status-badge">Standing</span>
+        </div>
+        <div class="seating-controls-grid">
+          <label class="seat-select-wrap">
+            <span>Row</span>
+            <select id="seat-row-select"></select>
+          </label>
+          <label class="seat-select-wrap">
+            <span>Seat</span>
+            <select id="seat-col-select"></select>
+          </label>
+        </div>
+        <div class="seating-actions">
+          <button id="btn-sit-seat" class="btn-seat-primary">Sit &amp; View Stage</button>
+          <button id="btn-stand-up" class="btn-seat-secondary" style="display: none;">Stand Up</button>
+        </div>
       </div>
 
       <!-- Active Navigation Tracker Banner -->
@@ -248,6 +272,16 @@
             <button id="btn-smaller">➖ Smaller</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Walk D-Pad (Shown on mobile / touch screens) -->
+    <div id="mobile-dpad" class="mobile-dpad" aria-label="Touch Movement Controls">
+      <button class="dpad-btn dpad-up" data-dir="forward" aria-label="Walk Forward">▲</button>
+      <div class="dpad-mid-row">
+        <button class="dpad-btn dpad-left" data-dir="left" aria-label="Strafe Left">◀</button>
+        <button class="dpad-btn dpad-down" data-dir="backward" aria-label="Walk Backward">▼</button>
+        <button class="dpad-btn dpad-right" data-dir="right" aria-label="Strafe Right">▶</button>
       </div>
     </div>
 
@@ -454,6 +488,7 @@
             <li><strong>Obstacle Collision:</strong> Press <code>C</code> or click header button to toggle physical collision & smooth wall sliding.</li>
             <li><strong>Waypoints & A* Navigation:</strong> Click any landmark pin in 3D or select from left dock for intelligent obstacle-avoidance wayfinding.</li>
             <li><strong>Cinematic Drone Tour:</strong> Press <code>T</code> or click Tour for autonomous aerial flythrough.</li>
+            <li><strong>3D Metric Ruler:</strong> Press <code>U</code> or click Measure to click any 2 points and verify true cm/m dimensions.</li>
             <li><strong>Tactical Radar:</strong> Top-right minimap tracks obstacles, your position, heading, and live A* route.</li>
           </ul>
         </div>

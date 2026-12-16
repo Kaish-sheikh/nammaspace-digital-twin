@@ -427,6 +427,12 @@ export function getFloorPlan(envKey = 'myfloor') {
   return FLOOR_PLANS[envKey] || FLOOR_PLANS.myfloor;
 }
 
+export function registerDynamicFloorPlan(envKey, plan) {
+  if (envKey && plan) {
+    FLOOR_PLANS[envKey] = plan;
+  }
+}
+
 /**
  * Test which architectural zone a world point (x, z) falls inside
  * @param {number} x

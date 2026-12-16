@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { ENV_OBSTACLES, isInOpenDoorway } from '../data/obstacles.js';
+import { getObstacles, isInOpenDoorway } from '../data/obstacles.js';
 
 const _pen = { nx: 0, nz: 0, depth: 0 };
 
@@ -124,23 +124,50 @@ function computeObstaclePenetration(px, pz, o, playerRadius, out) {
  * @param {string} envKey
  * @returns {THREE.Group}
  */
-export function createEnvironmentCollisionMesh(envKey) {
+export function createEnvironmentCollisionMesh(envKey, elevationZones = []) {
   const group = new THREE.Group();
   group.name = `collision_mesh_${envKey}`;
   group.visible = false; // Zero Naked Floor Invariant
 
-  const obstacles = ENV_OBSTACLES[envKey] || [];
-  const mat = new THREE.MeshBasicMaterial({
+  const obstacles = getObstacles(envKey);
+  const wallWireMat = new THREE.MeshBasicMaterial({
     color: 0x38bdf8,
     wireframe: true,
     transparent: true,
-    opacity: 0.35
+    opacity: 0.45
+  });
+  const wallFillMat = new THREE.MeshBasicMaterial({
+    color: 0x0ea5e9,
+    transparent: true,
+    opacity: 0.08,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const seatWireMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.45
+  });
+  const voxelMat = new THREE.MeshBasicMaterial({
+    color: 0x10b981,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.55
+  });
+  const voxelFillMat = new THREE.MeshBasicMaterial({
+    color: 0x10b981,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
 
   for (const obs of obstacles) {
+    const wireMat = obs.type === 'wall' ? wallWireMat : seatWireMat;
     if (obs.radius) {
       const geo = new THREE.CylinderGeometry(obs.radius, obs.radius, 2.4, 16);
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, wireMat);
       mesh.position.set(obs.centerX || 0, 1.2, obs.centerZ || 0);
       mesh.name = `col_${obs.id}`;
       group.add(mesh);
@@ -149,7 +176,7 @@ export function createEnvironmentCollisionMesh(envKey) {
       const depth = Math.max(0.1, obs.halfD * 2);
       const height = 2.4;
       const geo = new THREE.BoxGeometry(width, height, depth);
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, wireMat);
       mesh.position.set(obs.cx, height / 2, obs.cz);
       mesh.rotation.y = obs.angle;
       mesh.name = `col_${obs.id}`;
@@ -157,9 +184,9 @@ export function createEnvironmentCollisionMesh(envKey) {
     } else {
       const width = Math.max(0.1, obs.maxX - obs.minX);
       const depth = Math.max(0.1, obs.maxZ - obs.minZ);
-      const height = 2.4;
+      const height = obs.type === 'wall' ? 2.4 : 1.15;
       const geo = new THREE.BoxGeometry(width, height, depth);
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, wireMat);
       mesh.position.set(
         (obs.minX + obs.maxX) / 2,
         height / 2,
@@ -167,6 +194,28 @@ export function createEnvironmentCollisionMesh(envKey) {
       );
       mesh.name = `col_${obs.id}`;
       group.add(mesh);
+      if (obs.type === 'wall') {
+        const fill = new THREE.Mesh(geo, wallFillMat);
+        fill.position.copy(mesh.position);
+        group.add(fill);
+      }
+    }
+  }
+
+  // Stepped Voxel Elevation Slabs (stairs + stage deck)
+  if (Array.isArray(elevationZones)) {
+    for (const z of elevationZones) {
+      const w = Math.max(0.1, z.maxX - z.minX);
+      const d = Math.max(0.1, z.maxZ - z.minZ);
+      const h = Math.max(0.05, z.floorY || 0.08);
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const voxWire = new THREE.Mesh(geo, voxelMat);
+      voxWire.position.set((z.minX + z.maxX) / 2, h / 2, (z.minZ + z.maxZ) / 2);
+      voxWire.name = `voxel_${z.id}`;
+      group.add(voxWire);
+      const voxFill = new THREE.Mesh(geo, voxelFillMat);
+      voxFill.position.copy(voxWire.position);
+      group.add(voxFill);
     }
   }
 
@@ -187,7 +236,7 @@ export function checkPlayerCollision(px, pz, envKey, collisionEnabled = true, pl
   // Open doorways bypass collision for seamless room transitions
   if (isInOpenDoorway(px, pz, envKey)) return false;
 
-  const obstacles = ENV_OBSTACLES[envKey] || [];
+  const obstacles = getObstacles(envKey);
   for (let i = 0; i < obstacles.length; i++) {
     const o = obstacles[i];
     if (!collisionEnabled && o.type !== 'wall') continue;
@@ -280,7 +329,7 @@ export function resolvePlayerCollision(
     return { x: state.x, z: state.z, vx: state.vx, vz: state.vz, collided: false, normals: state.normals };
   }
 
-  const obstacles = ENV_OBSTACLES[envKey] || [];
+  const obstacles = getObstacles(envKey);
   const SOLVER_PASSES = 8;
 
   runPushOutPasses(state, obstacles, envKey, collisionEnabled, playerRadius, SOLVER_PASSES);

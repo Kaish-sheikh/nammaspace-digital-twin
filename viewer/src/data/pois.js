@@ -795,7 +795,19 @@ export const NAMMASPACE_POIS = Object.freeze({
  * @returns {SpatialPOI[]} Array of POIs, or empty array if environment not found
  */
 export function getAllPois(envId) {
-  return NAMMASPACE_POIS[envId] || [];
+  return NAMMASPACE_POIS[envId] || dynamicPois[envId] || [];
+}
+
+const dynamicPois = {};
+const dynamicEnvBounds = {};
+
+export function registerDynamicVenuePois(envId, pois = [], bounds = null) {
+  dynamicPois[envId] = pois;
+  if (bounds) dynamicEnvBounds[envId] = bounds;
+}
+
+export function getEnvironmentBounds(envId) {
+  return ENVIRONMENT_BOUNDS[envId] || dynamicEnvBounds[envId] || null;
 }
 
 /**
