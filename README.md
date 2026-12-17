@@ -1,219 +1,105 @@
-# NammaSpace — 3D Digital Twin & Spatial Navigation Engine (Round 2)
+# NammaSpace — 1:1 Metric 3D Digital Twin & Spatial Navigation Engine (Finals)
 
-> **IIT Bombay Techfest 2026–27 | Namma Space Round 2 Official Submission**  
-> **Team ID:** `TM-F5DDFC6439C` | **Team Name:** Team Kaish  
-> **Participant:** Kaish Sheikh (`Guru Nanak Public School, Sector 21, Rourkela, Odisha`)  
-> **Branch:** `round-2`
+> **IIT Bombay Techfest 2026–27 | NammaSpace Challenge — Grand Finale Submission**  
+> **Team ID:** `TM-F5DDFC6439C` | **Team Name:** Team Kaish (Solo)  
+> **Participant:** Kaish Sheikh (`Class 11 — Guru Nanak Public School, Sector 21, Rourkela, Odisha`)  
+> **Branch:** `main`
 
 ---
 
-## 🔗 Official Submission Links
+## Live View & Repository Links
 
-| Deliverable | Endpoint / URL |
+| Deliverable | Link |
 |---|---|
-| **Live WebGL Web App** | [https://nammaspace-digital-twin.vercel.app](https://nammaspace-digital-twin.vercel.app) |
-| **GitHub Repository (`round-2`)** | [https://github.com/Kaish-sheikh/nammaspace-digital-twin](https://github.com/Kaish-sheikh/nammaspace-digital-twin) |
-| **Master Google Drive Folder** | [https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing](https://drive.google.com/drive/folders/13wrr5f5LbR1NsZKxFpPIDMYmoMxrhy2P?usp=sharing) |
-| **Technical Abstract (PDF)** | [https://drive.google.com/file/d/14Pz2pDmkSCHwcwQ6n8QQNEqeeLwjUovc/view?usp=sharing](https://drive.google.com/file/d/12l1spWKhIIFkO_igjnv2aAOiaASouSow/view?usp=sharing) |
-| **Narrated Walkthrough Video (MP4)** | [https://drive.google.com/file/d/1cXItgdNgDRZqruvR5s6k9RYk_AY8vvlR/view?usp=drive_link](https://drive.google.com/file/d/1Fw7nwVsq-G7ivQW6RHEy5FvsAqlcC9rZ/view?usp=drive_link) |
-| **Raw 4K Video Captures Folder** | [https://drive.google.com/drive/folders/1A0JPKdpVtJ13wpoWwjN4FbwWg0pOSKpM?usp=sharing](https://drive.google.com/drive/folders/1A0JPKdpVtJ13wpoWwjN4FbwWg0pOSKpM?usp=sharing) |
+| **Live WebGL Digital Twin** | [https://nammaspace-digital-twin.vercel.app](https://nammaspace-digital-twin.vercel.app) |
+| **GitHub Repository (`main`)** | [https://github.com/Kaish-sheikh/nammaspace-digital-twin](https://github.com/Kaish-sheikh/nammaspace-digital-twin) |
+| **Final Presentation Deck (`PPTX`)** | [`docs/NammaSpace_Techfest_Finals.pptx`](docs/NammaSpace_Techfest_Finals.pptx) |
 
 ---
 
-## 🏠 Project Overview
+## Project Overview
 
-NammaSpace transforms unedited monocular smartphone 4K videos into production-grade, metric-scale interactive **3D Gaussian Splatting (3DGS)** digital twins running at a locked **60 FPS** in any desktop or mobile browser with zero plugins or downloads required.
+NammaSpace converts monocular 4K smartphone video into a **1:1 metric-scale, walkable 3D Gaussian Splatting (3DGS)** indoor digital twin running at **60 FPS** directly in a web browser with zero plugins or app installs.
 
-The platform showcases two complete photorealistic environments:
-
-1. **🏢 Apartment Master Twin (`apartment.ksplat`) [DEFAULT BOOT ENVIRONMENT]**:
-   - **Scale & Splat Count:** `2,983,629` splats (`68.43 MB` `.ksplat`, strictly below GitHub's 100 MB limit).
-   - **Architectural Scope:** Complete ~65 m² executive apartment across **6 functional zones**:
-     - *Arrival Foyer* (entry console, key ledge, spawn hub)
-     - *Dining Concourse* (6-seater dining set and central family corridor)
-     - *Modular Chef Kitchen* (quartz preparation counters, induction hob, sink, and double-door fridge)
-     - *Living Lounge* (contemporary sectional sofa, coffee table, and media wall credenza)
-     - *Master Bedroom Suite* (king platform bed, east windows, and wardrobe wing)
-     - *Study & Focus Alcove* (workstation desk, reference library, and quiet bay)
-   - **Entrance Corridor:** Wide, unblocked 2.0-meter central hallway connecting the foyer directly to the living and sleeping wings.
-   - **Collision Geometry:** Watertight 2D continuous sliding collision solver with 0.35m clearance, allowing smooth movement along partition walls and sofa edges without clipping or getting snagged.
-
-2. **🏡 My Floor Twin (`myfloor.ksplat`)**:
-   - **Scale & Splat Count:** `3,052,834` splats (`70.11 MB`).
-   - **Scope:** ~50 m² residential floor mapped to an authentic 22.5°-rotated real-world floor layout across 7 functional zones with 22.5°-aligned Oriented Bounding Box (OBB) sliding collision.
-
-Both environments switch seamlessly in real time via the top navigation bar without page reloads or loss of WebGL context.
+- **Active Venue:** **Namma Auditorium Final (`namma_auditorium_final`)**
+- **Splat Density:** `2,990,533` splats (`68.59 MB` compressed `.ksplat`, cleaned in SuperSplat)
+- **Metric Alignment:** Boundary-aware RANSAC ground plane at `Y = 0.0 m`, scaled `1:1` (`1.28x`) using `160 mm` AprilTag references, with natural human eye level (`1.48 m`).
+- **Default Spawn POV:** Main Stage (`+0.41 m` deck) overlooking all 8 seating rows and both rear entry gates.
 
 ---
 
-## 📱 Data Capture Standard Operating Procedure (SOP)
+## Key Live Viewer Features
 
-Every photon was captured on-site inside physical real-world residential spaces by Kaish Sheikh (Team Lead):
+1. **Stepped Elevation Zones & Accessible Stage:**
+   - Walking along the North and South side aisles smoothly climbs **8 stepped seating risers (`+0.08 m` to `+0.80 m`)**.
+   - The **Main Stage (`+0.41 m`)** is fully walkable via the front stage step (`+0.20 m`).
+2. **4 Key POIs (`Main Entry Gates`, `Fire Exit`, `Main Stage`):**
+   - `Main Entry Gate 1 (North)`
+   - `Main Entry Gate 2 (South)`
+   - `Fire Exit Door`
+   - `Main Stage (Walk On Stage)`
+3. **Interactive 88-Seat View Inspector:**
+   - Pick any **Row (`1–8`)** and **Seat (`1–11`)** to sit at realistic seated eye height (`floorY + 1.05 m`) and preview the exact sightline toward the stage; press `WASD` or click **Stand Up** to step back onto the nearest aisle.
+4. **Collision-Aware A\* Navigation & Spatial GPS:**
+   - Continuous 2D Circle-vs-AABB/OBB sliding collision around perimeter walls and the 8-row seating block (`C` to toggle).
+   - **A\*** pathfinding renders a terrain-hugging **3D Floor Ribbon** + gliding directional arrow that climbs stairs and stage steps, paired with a live **`1:1 SCALE` Spatial GPS** minimap (`M` to expand, `Shift+M` for 2D blueprint).
 
-- **Hardware:** Everyday OnePlus 9R smartphone (primary 1x 26mm-equivalent wide lens, native f/1.7 aperture). Zero external LiDAR rigs or gimbals.
-- **Recording Settings:** 4K UHD (`3840×2160`), 30.0 fps, landscape orientation, HEVC encoding.
-- **Exposure / Focus Lock:** Manual AE/AF locked per pass under diffuse daytime ambient light combined with 4000K overhead LED illumination to prevent exposure flickering.
-- **Apartment Video Inventory (Available in `raw_capture/` and `raw_video/`):**
-  - `R04_APT_SurveyPass_173809.mp4` (1:36, 459 MB): Preliminary boundary scan establishing room limits.
-  - `R05_APT_EveningPass_210810.mp4` (0:37, 116 MB): Evening/night lighting calibration pass.
-  - `R06_APT_LivingFoyerConcourse_182159.mp4` (5:55, 1.1 GB): Eye-level traversal through Entrance Foyer, Living Lounge, and concourse.
-  - `R07_APT_BedroomStudyDetail_182756.mp4` (5:31, 1.0 GB): Dedicated pass covering Master Bedroom Suite, platform bed, and study alcove.
-  - `R08_APT_FullPerimeterLoop_182824.mp4` (8:13, 1.5 GB): Comprehensive 8-minute continuous loop tying all 6 rooms together with &gt;75% visual overlap.
-  - `R09_APT_KitchenDiningPass_184216.mp4` (1:37, 305 MB): Close inspection of kitchen countertops, induction hob, and dining set.
-  - `R10_APT_CeilingFixturesPass_184938.mp4` (3:14, 608 MB): Upward-angled pass covering ceiling cornices, beams, and recessed lighting.
-  - `R11_APT_FloorThresholdPass_184943.mp4` (0:59, 186 MB): Downward floor sweep capturing tile grout lines, baseboards, and door sills.
-  - *Plus My Floor passes `R01_GF_MidPass.mp4`, `R02_GF_UpperPass.mp4`, and `R03_GF_LowerObjectPass.mp4`.*
 ---
 
-## ⚙️ Reconstruction Pipeline & Engineering Innovations
+## Field Capture SOP (30-Minute Solo Capture)
+
+- **Hardware:** Standard Android smartphone (zero LiDAR rig or 360 camera).
+- **Capture Time:** Completed the full on-site SOP in **30 minutes** (`7` overlapping `4K 60fps` videos).
+- **Scope:** Due to tight time as a solo competitor, capture focused completely on the main auditorium hall (both rear entry gates, North/South stepped aisles, 8 seating rows, and full stage) with slower passes around dark stage curtains and stair risers for strong frame overlap.
+- **Scale Anchors:** Placed printed `160 mm` (`tag36h11`) AprilTags inside the hall as physical ground-truth rulers.
+
+---
+
+## End-to-End Reconstruction Pipeline
 
 ```
-[4K Monocular Video] ──► [Jawset Postshot Splat3 (100k Steps)] ──► [Raw 3DGS PLY]
-                                                                        │
-[60 FPS WebGL Production App] ◄── [Three.js r186 + GSplat] ◄── [RANSAC Floor Leveling + .ksplat Export]
+[7x 4K 60fps Videos] ─► [FFmpeg + OpenCLIP Anti-Merge + AprilTags] ─► [Constrained COLMAP / GLOMAP]
+                                                                                   │
+[60 FPS Three.js Viewer] ◄─ [RANSAC Y=0.0 + 1:1 Scale + .ksplat] ◄─ [Postshot Splat3 100k + SuperSplat]
 ```
 
-### 1. RANSAC Metric Floor-Plane Leveling
-Raw Structure-from-Motion models naturally have arbitrary coordinate orientations. We developed a custom Python script using RANSAC plane fitting to detect the primary floor plane, compute the optimal 3D transformation matrix, and rotate the model so the floor sits at exactly $Y = 0.0$ with $+Y$ pointing directly upward.
-
-### 2. High-Performance Splat Density Optimization
-To eliminate micro-gaps and translucent artifacts on specular floor tiles and flat ceiling sections without causing GPU overdraw, we configured:
-- `splatAlphaRemovalThreshold: 0`: Prevents culling low-opacity splats in flat/specular sections.
-- `splatScale: 1.15`: Calibrated Gaussian ellipsoid magnification that fills gaps while keeping fragment shader fill-rate light, maintaining a solid 60 FPS on integrated and mobile GPUs.
-
-### 3. Continuous 2D Sliding Collision Solver
-Rather than using heavy, snag-prone 3D mesh colliders, we implemented an 8-pass iterative 2D Circle-vs-AABB/OBB sliding collision solver (`viewer/src/navigation/voxelCollider.js`):
-- Projects player velocity onto the tangent vector of the obstacle plane.
-- Eliminates corner hitching and sticky snagging against the sectional sofa, kitchen island, and partition walls.
-- Features a **Collision Toggle (`C`)** allowing judges to walk through interior furniture for close inspection while strictly enforcing exterior property boundaries.
-
-### 4. Obstacle-Aware 8-Connected A* Pathfinding
-- High-resolution $0.20\text{ m}$ navigation grid with $0.35\text{ m}$ clearance margin to prevent corner clipping.
-- Centripetal Catmull-Rom spline interpolation generates an illuminated AR floor ribbon with dynamic traveling guide arrows.
-- Live HUD banner displays real-time turn-by-turn guidance, distance, and estimated walk time (at $1.3\text{ m/s}$ pedestrian velocity).
-
-### 5. GTA VI-Style Dynamic Radar Minimap & 2D CAD Blueprint
-- **Dynamic Radar (`M`)**: Heading-up rotating radar in the top-right corner with contextual velocity auto-zoom.
-- **2D Architectural CAD Blueprint (`Shift+M`)**: Interactive CAD schematic modal showing color-coded room zones, doorways, furniture outlines, and live player location with one-click teleportation.
-- **Instant Search (`/`)**: Real-time fuzzy search across all rooms, appliances, and landmarks with automatic camera flight.
+- **OpenCLIP Anti-Merge Check (`pipeline/core/room_analyzer.py`):** Detects visual aliasing across lookalike rooms/doorways before SfM pose locking.
+- **True-Color WebGL Rendering (`viewer/src/main.js`):** Uses `THREE.NoToneMapping`, `splatScale: 0.88`, `kernel2DSize: 0.08`, and `splatAlphaRemovalThreshold: 28` for crisp edges and natural Postshot/SuperSplat colors.
 
 ---
 
-## 🎮 Navigation Controls
-
-| Input | Action |
-|---|---|
-| `W`, `A`, `S`, `D` / Arrow Keys | Walk forward, left, backward, right (`Shift` to sprint) |
-| Mouse Drag / Click Canvas | First-person look around (`Esc` to release mouse) |
-| `/` | Open instant spatial search across rooms & appliances |
-| `M` | Expand / collapse GTA-style dynamic minimap radar |
-| `Shift + M` | Open interactive 2D Architectural CAD Blueprint modal |
-| `C` | Toggle interior furniture collision (`Collision: ON / OFF`) |
-| `V` | Toggle Aerial Dollhouse Orbit perspective |
-| `T` | Toggle automated cinematic drone tour |
-| `R` | Reset player position to room entrance spawn |
-
----
-
-## 🧪 Automated Testing & Verification
-
-The codebase includes an automated regression test suite covering collision geometry, pathfinding, and API integrity:
-
-```bash
-cd viewer
-
-# Run all 154 unit tests
-node tests/test_apartment_collision.mjs    # 5/5 PASS: Apartment boundaries, spawn & A* routes
-node tests/test_myfloor_collision.mjs      # 9/9 PASS: 22.5° OBB collision & pinch zones
-node tests/spatial_engine.test.js          # 132/132 PASS: Primitive, soft & sliding vector physics
-node tests/test_minimap_gta6.cjs           # 5/5 PASS: Radar heading, auto-zoom & turn detection
-node tests/test_navigation_fixes.cjs       # 3/3 PASS: AR ribbon gliding & floor elevation sync
-
-# Total: 154 / 154 Tests PASS (100% Success Rate)
-```
-
----
-
-## 🚀 Local Development & Build
-
-### Prerequisites
-- **Node.js** `>= 18.0.0`
-- **npm** `>= 9.0.0`
-- WebGL 2.0 compatible browser (Google Chrome, Microsoft Edge, Brave)
-
-### Quick Start
-```bash
-# Clone the repository and switch to round-2
-git clone -b round-2 https://github.com/Kaish-sheikh/nammaspace-digital-twin.git
-cd nammaspace-digital-twin/viewer
-
-# Install dependencies
-npm install
-
-# Start local development server (port 5173)
-npm run dev
-```
-
-Visit [http://localhost:5173/](http://localhost:5173/) or [http://localhost:5173/?env=apartment](http://localhost:5173/?env=apartment).
-
-### Production Build
-```bash
-npm run build
-```
-Produces a high-performance, minified static bundle in `dist/` ready for Vercel Edge deployment.
-
----
-
-## 📁 Repository Directory Structure
+## Repository Structure
 
 ```text
-nammaspace-digital-twin/
-├── README.md                          # Master competition documentation (this file)
-├── package.json                       # Project configuration
-├── submission_round2/                 # Official Round 2 Submission Deliverables
-│   ├── Abstract_TM-F5DDFC6439C.pdf    # 5-page Technical Abstract with real 4K captures
-│   ├── NARRATION_SCRIPT.md            # Conversational walkthrough script for video recording
-│   ├── README.txt                     # Submission package inventory & manifest
-│   ├── links.txt                      # Verified deliverable URLs & endpoints
-│   ├── capture_log.xlsx               # Formatted Excel capture workbook (all 11 passes)
-│   └── capture_log.csv                # Raw CSV video capture metadata
-├── submission/                        # Round 1 archive deliverables
-└── viewer/
-    ├── index.html                     # WebGL canvas shell & HUD telemetry
-    ├── vite.config.js                 # Vite bundler configuration
-    ├── public/
-    │   ├── apartment.ksplat           # Apartment 3DGS model (2.98M splats, 68.43 MB)
-    │   ├── myfloor.ksplat             # My Floor 3DGS model (3.05M splats, 70.11 MB)
-    │   └── favicon.svg                # Application branding
-    ├── src/
-    │   ├── main.js                    # Three.js render loop, GSplat loader & space switcher
-    │   ├── style.css                  # HUD, radar, and blueprint styling
-    │   ├── data/
-    │   │   ├── floorplans.js          # Architectural zones & 2D CAD boundary geometry
-    │   │   ├── obstacles.js           # 2D OBB/AABB collision barriers & POI approach coordinates
-    │   │   └── pois.js                # Points of interest, badges, and search taxonomy
-    │   ├── navigation/
-    │   │   ├── pathfinder.js          # 8-connected A* search with 0.35m clearance
-    │   │   ├── pathRenderer.js        # AR Catmull-Rom floor ribbon & directional arrows
-    │   │   └── voxelCollider.js       # Continuous 2D circle-vs-box sliding collision solver
-    │   └── ui/
-    │       ├── blueprintModal.js      # 2D CAD blueprint modal (Shift+M)
-    │       ├── minimapRenderer.js     # GTA VI-style heading-up radar minimap (M)
-    │       └── searchUI.js            # POI autocomplete search controller (/)
-    └── tests/                         # Automated test suites (154/154 passing)
+├── viewer/                         # Three.js + GaussianSplats3D WebGL Digital Twin
+│   ├── public/venues/
+│   │   └── namma_auditorium_final/ # Calibrated 2.99M .ksplat + scene.json (POIs, bounds, tiers, seats)
+│   ├── src/
+│   │   ├── main.js                 # Core 60 FPS WebGL viewer, elevation climber, Seat View Inspector
+│   │   ├── data/                   # venueLoader.js, pois.js, obstacles.js, floorplans.js
+│   │   ├── navigation/             # A* pathfinder.js, pathRenderer.js, voxelCollider.js
+│   │   └── ui/                     # minimapRenderer.js, blueprintModal.js, searchUI.js
+├── pipeline/                       # Python Reconstruction, OpenCLIP & Metric Calibration Studio
+│   ├── core/                       # room_analyzer.py, constrained_sfm.py, metric_calibrator.py, etc.
+│   ├── studio/                     # FastAPI web studio server & UI
+│   └── tests/                      # Pytest suite
+└── docs/                           # Final presentation deck (NammaSpace_Techfest_Finals.pptx)
 ```
 
 ---
 
-## 📜 Licenses & Acknowledgments
+## Running Locally
 
-| Software Component | Version | Role in Project | License | Commercial Permission |
-|---|---|---|---|---|
-| [Three.js](https://threejs.org/) | `0.186.1` | WebGL rendering, camera controls, scene graph | MIT | Permitted |
-| [@mkkellogg/gaussian-splats-3d](https://github.com/mkkellogg/GaussianSplats3D) | `0.4.7` | 3DGS progressive WebGL sorter & renderer | MIT | Permitted |
-| [GSAP](https://gsap.com/) | `3.15.1` | Cinematic camera flights and smooth tweening | Standard | Permitted |
-| [Vite](https://vite.dev/) | `8.3.4` | Modern frontend build tooling | MIT | Permitted |
-| [Jawset Postshot](https://www.jawset.com/) | Desktop | Monocular 4K Structure-from-Motion & 3DGS optimizer | Commercial EULA | Permitted |
-| [Vercel](https://vercel.com/) | Platform | Global Edge CDN hosting | Cloud Platform | Permitted |
+### 1. WebGL Viewer
+```bash
+cd viewer
+npm install
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173
+```
+Open `http://127.0.0.1:4173/` in Chrome/Edge/Brave.
 
-*(Zero private API keys, proprietary tokens, or environment credentials are required or stored in this repository.)*
+### 2. Pipeline Unit Tests
+```bash
+pipeline\.venv\Scripts\python.exe -m pytest pipeline/tests/test_pipeline.py -v
+```
