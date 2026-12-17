@@ -21,7 +21,7 @@
     "y": 1.0,
     "z": 1.0
   },
-  "splatScale": 1.15,
+  "splatScale": 0.96,
   "eyeHeight": 1.48,
   "cameraPos": {
     "x": 5.5,
@@ -33,7 +33,7 @@
     "y": 1.48,
     "z": 0.3
   },
-  "splatAlphaRemovalThreshold": 5,
+  "splatAlphaRemovalThreshold": 18,
   "calibration": {
     "scaleFactor": 1.28,
     "floorNormalBefore": [

@@ -86,8 +86,8 @@ try {
 }
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.domElement.style.position = 'fixed';
 renderer.domElement.style.top = '0';
@@ -1698,7 +1698,7 @@ function loadEnvironment(envKey, isInitial = false) {
     sharedMemoryForWorkers: false,
     antialiased: true,
     halfPrecisionCovariancesOnGPU: false,
-    kernel2DSize: 0.25
+    kernel2DSize: 0.16
   });
   splatViewer = targetViewer;
 
