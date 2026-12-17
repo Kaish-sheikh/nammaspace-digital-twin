@@ -58,7 +58,7 @@ scene.background = new THREE.Color(0x07080c);
 
 const EYE_HEIGHT = 1.78;
 const camera = new THREE.PerspectiveCamera(
-  62,
+  56,
   window.innerWidth / window.innerHeight,
   0.1,
   1000
@@ -94,6 +94,7 @@ renderer.domElement.style.top = '0';
 renderer.domElement.style.left = '0';
 renderer.domElement.style.zIndex = '0';
 renderer.domElement.style.touchAction = 'none';
+renderer.domElement.style.filter = 'contrast(1.06) saturate(1.08)';
 document.body.appendChild(renderer.domElement);
 
 // ==========================================
@@ -1698,7 +1699,7 @@ function loadEnvironment(envKey, isInitial = false) {
     sharedMemoryForWorkers: false,
     antialiased: true,
     halfPrecisionCovariancesOnGPU: false,
-    kernel2DSize: 0.16
+    kernel2DSize: 0.08
   });
   splatViewer = targetViewer;
 
@@ -3306,7 +3307,7 @@ function animate() {
   } else if (currentMode === 'walk' && !isCameraTransitioning && seatedState.isSeated) {
     smoothVelocity.set(0, 0);
     camera.position.y += (seatedState.eyeY - camera.position.y) * Math.min(1, delta * 12);
-    camera.fov += (62 - camera.fov) * (1 - Math.exp(-8 * delta));
+    camera.fov += (56 - camera.fov) * (1 - Math.exp(-8 * delta));
     camera.updateProjectionMatrix();
   } else if (currentMode === 'walk' && !isCameraTransitioning) {
     const isMoving = moveState.forward || moveState.backward || moveState.left || moveState.right;
@@ -3389,8 +3390,8 @@ function animate() {
     }
     camera.position.y += (targetEyeHeight + bobOffset - camera.position.y) * Math.min(1, delta * 14);
 
-    // Dynamic FOV Warp (75° base, 83° sprint warp speed)
-    const targetFOV = (moveState.sprint && isMoving) ? 70 : 62;
+    // Dynamic FOV Warp (56° crisp base, 64° sprint warp speed)
+    const targetFOV = (moveState.sprint && isMoving) ? 64 : 56;
     camera.fov += (targetFOV - camera.fov) * (1 - Math.exp(-8 * delta));
     camera.updateProjectionMatrix();
 
