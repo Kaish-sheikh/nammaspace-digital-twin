@@ -1954,43 +1954,6 @@ if (targetVenueSlug) {
   loadEnvironment(initialEnv, true);
 }
 
-// Mobile Dock Collapse Toggle & Touch Walk D-Pad Controls
-const btnMobileDock = document.getElementById('btn-mobile-dock');
-const waypointDockEl = document.getElementById('waypoint-dock');
-if (btnMobileDock && waypointDockEl) {
-  btnMobileDock.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const collapsed = waypointDockEl.classList.toggle('mobile-collapsed');
-    btnMobileDock.textContent = collapsed ? 'Show' : 'Hide';
-  });
-}
-
-document.querySelectorAll('#mobile-dpad .dpad-btn').forEach((btn) => {
-  const dir = btn.dataset.dir;
-  if (!dir) return;
-  const setMove = (active) => {
-    if (active && currentMode === 'walk' && seatedState.isSeated) {
-      standUpFromSeat(true);
-    }
-    if (dir in moveState) {
-      moveState[dir] = active;
-    }
-    btn.classList.toggle('pressed', active);
-  };
-  btn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setMove(true);
-  });
-  btn.addEventListener('pointerup', (e) => {
-    e.stopPropagation();
-    setMove(false);
-  });
-  btn.addEventListener('pointerleave', () => setMove(false));
-  btn.addEventListener('pointercancel', () => setMove(false));
-});
-
-
 // ==========================================
 // 5. 🛠️ COLLAPSIBLE ROOM CALIBRATION DRAWER
 // ==========================================
